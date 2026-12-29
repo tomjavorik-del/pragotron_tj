@@ -88,6 +88,21 @@
             display: none !important;
         }
 
+        .data-warning {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #f59e0b;
+            border-radius: 6px;
+            background: #422006;
+            color: #fef3c7;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .data-warning[hidden] {
+            display: none;
+        }
+
         .exit-clean-btn {
             display: none;
             position: fixed;
@@ -180,6 +195,12 @@
         }
 
         .status-pill.demo {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.42);
+        }
+
+        .status-pill.stale {
             background: rgba(245, 158, 11, 0.16);
             color: #fcd34d;
             border-color: rgba(245, 158, 11, 0.42);
@@ -2179,6 +2200,8 @@
             </div>
         </header>
 
+        <div id="dataWarning" class="data-warning" role="status" hidden></div>
+
         <!-- ===== ZJEDNODUŠENÝ PANEL NASTAVENÍ (VE VÝCHOZÍM STAVU SBALENÝ) ===== -->
         <section id="controlPanel" class="control-panel hidden">
             <!-- 1. Rychlý výběr stanic -->
@@ -2490,6 +2513,8 @@
         const SZ_MEMORY_KEY = 'pragotron_sz_memory_v6';
         const SZ_LIST_CACHE_KEY = 'pragotron_sz_list_cache_v6';
         const HIS_DICTS_CACHE_KEY = 'pragotron_his_dicts_v6';
+        const LIVE_BOARD_CACHE_KEY = 'pragotron_live_board_v1';
+        const LIVE_BOARD_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
         const RED_TYPES = new Set(['R', 'Ex', 'IC', 'EC', 'SC', 'RJ', 'RJET', 'EN', 'NJ', 'LE']);
         const BLUE_TYPES = new Set(['Sp']);
@@ -2597,6 +2622,8 @@
             suggestTimer: null,
             szMemory: [],
             departuresQueue: [],
+            liveBoardMeta: null,
+            liveBoardStale: false,
             drums: [] // [rowIdx] -> { dest, via, type, hour, minute, delay, platform }
         };
 
@@ -6071,11 +6098,18 @@
                 if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
                 signal.addEventListener('abort', onAbort, { once: true });
             }
-            const timer = setTimeout(() => localCtrl.abort(), timeoutMs);
+            let timedOut = false;
+            const timer = setTimeout(() => {
+                timedOut = true;
+                localCtrl.abort();
+            }, timeoutMs);
             try {
                 const res = await fetch(url, { ...fetchOpts, signal: localCtrl.signal });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return asJson ? await res.json() : await res.text();
+            } catch (err) {
+                if (timedOut) throw new Error(`Časový limit ${Math.ceil(timeoutMs / 1000)} s vypršel.`);
+                throw err;
             } finally {
                 clearTimeout(timer);
                 if (signal) signal.removeEventListener('abort', onAbort);
@@ -6555,6 +6589,16 @@
             const pill = document.getElementById('statusPill');
             pill.className = `status-pill ${pillType}`;
             document.getElementById('statusPillText').textContent = pillText;
+            const warning = document.getElementById('dataWarning');
+            if (pillType === 'stale' || (pillType === 'loading' && state.liveBoardStale)) {
+                warning.textContent = `Živá data nejsou aktuální. Poslední aktualizace: ${new Date(state.liveBoardMeta.updatedAt).toLocaleString('cs-CZ')}.`;
+                warning.hidden = false;
+            } else if (pillType === 'error') {
+                warning.textContent = 'Živá data nejsou dostupná. Pro tuto stanici nejsou uložené spoje.';
+                warning.hidden = false;
+            } else {
+                warning.hidden = true;
+            }
             if (stationTitle) {
                 const signEl = document.getElementById('szStationSign');
                 if (!signEl || !signEl.classList.contains('is-editing')) {
@@ -6568,6 +6612,78 @@
             }
         }
 
+        function isLiveBoardForStation(key, query, mode) {
+            const meta = state.liveBoardMeta;
+            if (!meta || meta.mode !== mode) return false;
+            if (key) return meta.szKey === String(key);
+            return stationMatchKey(meta.stationName) === stationMatchKey(query);
+        }
+
+        function clearLiveBoard() {
+            state.departuresQueue = [];
+            state.liveBoardMeta = null;
+            state.liveBoardStale = false;
+            renderQueueToBoard(getEffectiveQueue());
+            document.getElementById('lastUpdatedText').textContent = 'Živá data pro tuto stanici zatím nejsou k dispozici.';
+        }
+
+        function restoreCachedLiveBoard(key, mode) {
+            try {
+                const raw = localStorage.getItem(LIVE_BOARD_CACHE_KEY);
+                if (!raw) return false;
+                const cached = JSON.parse(raw);
+                if (!cached
+                    || cached.szKey !== String(key)
+                    || cached.mode !== mode
+                    || !Number.isFinite(cached.updatedAt)
+                    || cached.updatedAt > Date.now()
+                    || Date.now() - cached.updatedAt > LIVE_BOARD_CACHE_MAX_AGE_MS
+                    || !Array.isArray(cached.departures)) {
+                    return false;
+                }
+
+                state.departuresQueue = cached.departures.filter(item =>
+                    item && Number.isFinite(item.depTs) && item.depTs >= Date.now() - 15000
+                );
+                state.liveBoardMeta = {
+                    szKey: String(key),
+                    mode,
+                    stationName: String(cached.stationName || state.stationQuery),
+                    updatedAt: cached.updatedAt
+                };
+                state.liveBoardStale = true;
+                renderQueueToBoard(getEffectiveQueue());
+                markStale(cached.updatedAt);
+                setStatusUI('stale', 'Živá data nedostupná • Zastaralá', state.liveBoardMeta.stationName,
+                    'Zobrazuji uložená data, ověřuji dostupnost živých dat.', true);
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        function cacheLiveBoard(key, mode, stationName, departures, updatedAt) {
+            state.liveBoardMeta = {
+                szKey: String(key),
+                mode,
+                stationName,
+                updatedAt
+            };
+            try {
+                localStorage.setItem(LIVE_BOARD_CACHE_KEY, JSON.stringify({
+                    ...state.liveBoardMeta,
+                    departures
+                }));
+            } catch {}
+        }
+
+        function markStale(updatedAt) {
+            state.countdown = REFRESH_INTERVAL_SEC;
+            document.getElementById('countdownText').textContent = String(state.countdown);
+            document.getElementById('lastUpdatedText').textContent =
+                `Poslední živá data: ${new Date(updatedAt).toLocaleString('cs-CZ')} (zastaralá)`;
+        }
+
         async function loadDepartures(isBackground = false) {
             if (state.activeController) {
                 state.activeController.abort();
@@ -6579,11 +6695,19 @@
             const query = state.stationQuery.trim() || 'Chomutov';
 
             if (state.source === 'demo') {
+                state.liveBoardMeta = null;
+                state.liveBoardStale = false;
                 state.departuresQueue = buildDemoDepartures();
                 renderQueueToBoard(getEffectiveQueue());
                 setStatusUI('demo', 'Ukázka • Chomutov', 'Chomutov', 'Zobrazena dynamická ukázka podle chomutovské fotografie.');
                 markUpdated();
                 return;
+            }
+
+            let key = state.szKey;
+            const mode = state.boardMode;
+            if (!isLiveBoardForStation(key, query, mode)) {
+                clearLiveBoard();
             }
 
             if (!isBackground) {
@@ -6597,7 +6721,6 @@
                 }
 
                 // Získá Key z paměti nebo přes proxy (?search=...)
-                let key = state.szKey;
                 if (!key) {
                     const cached = findRememberedSzStation(query);
                     if (cached) {
@@ -6621,6 +6744,10 @@
                     throw new Error(`Pro stanici "${query}" se nepodařilo zjistit kód SŽ (Key).`);
                 }
 
+                if (!isLiveBoardForStation(key, query, mode)) {
+                    if (!restoreCachedLiveBoard(key, mode)) clearLiveBoard();
+                }
+
                 const result = await fetchFromSZ(key, signal);
                 if (signal.aborted) return;
 
@@ -6633,17 +6760,41 @@
                 const liveList = result.departures.filter(d => d.depTs >= cutoff);
                 HisRailwayAnnouncer.evaluateBoardTriggers(liveList, state.boardMode === 'arr', isBackground);
                 state.departuresQueue = liveList;
+                state.liveBoardStale = false;
                 renderQueueToBoard(getEffectiveQueue());
 
                 const diagText = `${result.sourceBadge} • Načteno ${state.departuresQueue.length} nejbližších vlakových odjezdů.`;
                 setStatusUI('live', result.sourceBadge, result.stationName, diagText, false);
+                cacheLiveBoard(key, mode, result.stationName, liveList, Date.now());
                 markUpdated();
             } catch (err) {
                 if (err.name === 'AbortError') return;
-                state.departuresQueue = buildDemoDepartures();
-                renderQueueToBoard(getEffectiveQueue());
-                setStatusUI('demo', 'Ukázka • Offline', 'Chomutov (Ukázka)', `Chyba zdroje: ${err.message}`, true);
-                markUpdated();
+                if (!isLiveBoardForStation(key, query, mode) && key) {
+                    restoreCachedLiveBoard(key, mode);
+                }
+                if (isLiveBoardForStation(key, query, mode)) {
+                    const meta = state.liveBoardMeta;
+                    state.liveBoardStale = true;
+                    setStatusUI(
+                        'stale',
+                        'Živá data nedostupná • Zastaralá',
+                        meta.stationName,
+                        `Zobrazuji poslední známá data z ${new Date(meta.updatedAt).toLocaleString('cs-CZ')}. Chyba zdroje: ${err.message}`,
+                        true
+                    );
+                    markStale(meta.updatedAt);
+                } else {
+                    clearLiveBoard();
+                    setStatusUI(
+                        'error',
+                        'Živá data nedostupná',
+                        query,
+                        `Pro stanici „${query}“ nejsou k dispozici uložené živé spoje. Chyba zdroje: ${err.message}`,
+                        true
+                    );
+                    state.countdown = REFRESH_INTERVAL_SEC;
+                    document.getElementById('countdownText').textContent = String(state.countdown);
+                }
             }
         }
 
@@ -7669,7 +7820,7 @@
             setInterval(() => {
                 updateClock();
                 pruneDepartedTrains();
-                if (state.countdown % 10 === 0) {
+                if (state.countdown % 10 === 0 && !state.liveBoardStale) {
                     HisRailwayAnnouncer.evaluateBoardTriggers(state.departuresQueue, state.boardMode === 'arr', true);
                 }
                 state.countdown--;
