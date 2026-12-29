@@ -3552,15 +3552,15 @@
             const TENS = ['', '', 'dvacet', 'třicet', 'čtyřicet', 'padesát', 'šedesát', 'sedmdesát', 'osmdesát', 'devadesát'];
             const HUNDREDS = ['', 'sto', 'dvě stě', 'tři sta', 'čtyři sta', 'pět set', 'šest set', 'sedm set', 'osm set', 'devět set'];
 
+            // Dvojice bez diakritiky omezuje čtení názvu izolovaného znaku ("ú s čárkou").
+            const VOWEL_LETTER_SPEECH = { A: 'aa', E: 'ee', I: 'ii', O: 'oo', U: 'uu', Y: 'yy' };
             const LINE_LETTER_SPEECH = {
                 S: 'es',
                 R: 'er',
                 L: 'el',
-                U: 'úú',
+                ...VOWEL_LETTER_SPEECH,
                 T: 'té',
                 P: 'pé',
-                E: 'é',
-                A: 'aa',
                 B: 'bé',
                 C: 'cé',
                 D: 'dé',
@@ -3573,20 +3573,24 @@
                 'ČD': 'České dráhy',
                 'CD': 'České dráhy',
                 'ČESKÉ DRÁHY': 'České dráhy',
-                'RJ': 'Regiodžet',
-                'RJET': 'Regiodžet',
-                'RJET ÚK': 'Regiodžet ú ká',
-                'RJET UK': 'Regiodžet ú ká',
-                'REGJ': 'Regiodžet',
-                'REGIOJET': 'Regiodžet',
-                'REGIOJET ÚK': 'Regiodžet ú ká',
-                'REGIOJET UK': 'Regiodžet ú ká',
-                'REGIODŽET ÚK': 'Regiodžet ú ká',
-                'REGIODZET UK': 'Regiodžet ú ká',
-                'RJÚK': 'Regiodžet ú ká',
-                'RJUK': 'Regiodžet ú ká',
-                'RJ ÚK': 'Regiodžet ú ká',
-                'RJ UK': 'Regiodžet ú ká',
+                'RJ': 'regyjo džet',
+                'RJET': 'regyjo džet',
+                'RJET ÚK': 'regyjo džet uu ká',
+                'RJET UK': 'regyjo džet uu ká',
+                'REGJ': 'regyjo džet',
+                'REGIOJET': 'regyjo džet',
+                'REGIODŽET': 'regyjo džet',
+                'REGIODZET': 'regyjo džet',
+                'REGIOJET ÚK': 'regyjo džet uu ká',
+                'REGIOJET UK': 'regyjo džet uu ká',
+                'REGIODŽET ÚK': 'regyjo džet uu ká',
+                'REGIODŽET UK': 'regyjo džet uu ká',
+                'REGIODZET ÚK': 'regyjo džet uu ká',
+                'REGIODZET UK': 'regyjo džet uu ká',
+                'RJÚK': 'regyjo džet uu ká',
+                'RJUK': 'regyjo džet uu ká',
+                'RJ ÚK': 'regyjo džet uu ká',
+                'RJ UK': 'regyjo džet uu ká',
                 'ARR': 'Arryva vlaky',
                 'ARRV': 'Arryva vlaky',
                 'ARRIVA': 'Arryva vlaky',
@@ -3610,9 +3614,9 @@
                 'KŽC': 'Ká Žé Cé Doprava',
                 'KZC': 'Ká Žé Cé Doprava',
                 'KŽC DOPRAVA': 'Ká Žé Cé Doprava',
-                'AŽD': 'Á žet dé Praha',
-                'AZD': 'Á žet dé Praha',
-                'AŽD PRAHA': 'Á žet dé Praha',
+                'AŽD': 'aa žet dé Praha',
+                'AZD': 'aa žet dé Praha',
+                'AŽD PRAHA': 'aa žet dé Praha',
                 'MBM': 'eM Bé eM rejl',
                 'MBM RAIL': 'eM Bé eM rejl',
                 'GEP': 'Gepard Express',
@@ -3710,10 +3714,14 @@
                 const raw = String(rawOperator || '').trim();
                 if (!raw) return '';
                 const direct = resolveSingleCarrier(raw);
-                if (direct) return direct;
+                const normalizeVowels = (text) => text.replace(
+                    /(^|[\s,(])([ÁÉÍÓÚÝ])(?=$|[\s,.)])/gi,
+                    (_, prefix, vowel) => prefix + VOWEL_LETTER_SPEECH[stripDiacritics(vowel).toUpperCase()]
+                );
+                if (direct) return normalizeVowels(direct);
                 if (raw.includes('/')) {
                     const parts = raw.split('/').map(p => resolveSingleCarrier(p)).filter(Boolean);
-                    if (parts.length > 0) return Array.from(new Set(parts)).join(' a ');
+                    if (parts.length > 0) return normalizeVowels(Array.from(new Set(parts)).join(' a '));
                 }
                 return '';
             }
@@ -3749,7 +3757,7 @@
                         const k = String(code || '').trim().toUpperCase();
                         const v = cleanCarrierSpokenName(spoken);
                         if (k && v && !CARRIER_NAMES[k]) {
-                            CARRIER_NAMES[k] = v;
+                            CARRIER_NAMES[k] = resolveSingleCarrier(v) || v;
                         }
                     }
                 }
@@ -3935,11 +3943,12 @@
             };
 
             const SECTOR_LETTER_SPEECH = {
-                A: 'aa', B: 'bé', C: 'cé', D: 'dé', E: 'é', F: 'ef',
-                G: 'gé', H: 'há', I: 'í', J: 'jé', K: 'ká', L: 'el',
-                M: 'em', N: 'en', O: 'ó', P: 'pé', Q: 'kvé', R: 'er',
-                S: 'es', T: 'té', U: 'ú', V: 'vé', W: 'dvojité vé',
-                X: 'iks', Y: 'ypsilon', Z: 'zet'
+                ...VOWEL_LETTER_SPEECH,
+                B: 'bé', C: 'cé', D: 'dé', F: 'ef',
+                G: 'gé', H: 'há', J: 'jé', K: 'ká', L: 'el',
+                M: 'em', N: 'en', P: 'pé', Q: 'kvé', R: 'er',
+                S: 'es', T: 'té', V: 'vé', W: 'dvojité vé',
+                X: 'iks', Z: 'zet'
             };
 
             // Převod přípony nástupiště (vč. čárky/mezery) na autentickou železniční podobu:
@@ -4739,8 +4748,9 @@
                     id: 'PL', lang: 'pl-PL',
                     tag: /\((?:PL|PKP)\)/i,
                     uniqueChars: /[ąęłńśźż]/i,
-                    markers: /\b(?:warszawa|krakow|wroclaw|katowice|gdynia|gdansk|przemysl|chalupki|zebrzydowice|miedzylesie|szklarska|terespol|poznan|szczecin|lublin|lodz|bydgoszcz|opole|gliwice|czestochowa|zakopane|rybnik|kudowa)\b/i,
+                    markers: /\b(?:warszawa|krakow|wroclaw|katowice|gdynia|gdansk|przemysl|chalupki|zebrzydowice|miedzylesie|szklarska|terespol|poznan|szczecin|lublin|lodz|bydgoszcz|opole|gliwice|czestochowa|zakopane|rybnik|kudowa|wodzis[łl]aw)\b/i,
                     abbrevs: [
+                        ['Wodzis[łl]aw\\s+[SŚ]l\\.?', 'Wodzisław Śląski'],
                         ['Gdynia\\s+G[łl]\\.?', 'Gdynia Główna'],
                         ['G[łl]\\.?', 'Główny'],
                         ['Centr\\.?', 'Centralna'],
@@ -4953,18 +4963,21 @@
 
                 // Všechny mezinárodní kategorie v cs-CZ fonetickém přepisu -> nulová latence přepínání hlasů
                 const czechPhoneticMap = {
-                    IC: 'vlak Intersity',
+                    IC: 'vlak inter sity',
                     EC: 'vlak Eurosity',
-                    SC: 'vlak Supersity',
+                    SC: 'vlak super sity',
                     EN: 'vlak Euronajt',
                     NJ: 'vlak Najtdžet',
                     LE: 'vlak Leo Expres',
                     TL: 'vlak Trilex'
                 };
                 if (up === 'RJ' || up === 'RJET') {
-                    // Rozlišení ČD/ÖBB railjet (malé "rj" nebo dopravce ČD/ÖBB) vs. RegioJet ("RJ" / dopravce RegioJet)
-                    const isRailjet = (/^rj\b/.test(rawNum) || /\b(?:ČD|CD|ÖBB|OBB|DB)\b/.test(op)) && !/REGIO|RJET/.test(op);
-                    return [{ text: isRailjet ? 'vlak Rejldžet' : 'vlak Regiodžet', lang: 'cs-CZ', intonation: 'flat', pauseAfterMs: 0 }];
+                    // Zachovat význam malého "rj" (railjet) a velkého "RJ" (RegioJet).
+                    const rawCategory = rawNum.match(/^([A-Za-z]+)(?=\s|\d|$)/)?.[1];
+                    const isRailjet = rawCategory
+                        ? rawCategory === 'rj'
+                        : /\b(?:ČD|CD|ÖBB|OBB|DB)\b/.test(op) && !/REGIO|RJET/.test(op);
+                    return [{ text: isRailjet ? 'vlak Rejldžet' : 'vlak regyjo džet', lang: 'cs-CZ', intonation: 'flat', pauseAfterMs: 0 }];
                 }
                 if (czechPhoneticMap[up]) {
                     return [{ text: czechPhoneticMap[up], lang: 'cs-CZ', intonation: 'flat', pauseAfterMs: 0 }];
@@ -5598,9 +5611,9 @@
                 const prefix = String(lang || 'cs').slice(0, 2).toLowerCase();
                 if (prefix === 'cs') {
                     // Priorita pro český mužský barytonový projev (styl Václava Knopa)
-                    const maleNatural = matching.find(v => /antonin|jakub|pavel|male|muž/i.test(v.name) && /natural|online|neural/i.test(v.name));
+                    const maleNatural = matching.find(v => /antonin|jakub|pavel|jan\b|vaclav|václav|knopp|vít|vit|ondrej|ondřej|petr|michal|martin|tomas|tomáš|marek|lukas|lukáš|male|muž/i.test(v.name) && /natural|online|neural/i.test(v.name));
                     if (maleNatural) return { voice: maleNatural, isMale: true };
-                    const maleAny = matching.find(v => /antonin|jakub|pavel|jan\b|male|muž/i.test(v.name));
+                    const maleAny = matching.find(v => /antonin|jakub|pavel|jan\b|vaclav|václav|knopp|vít|vit|ondrej|ondřej|petr|michal|martin|tomas|tomáš|marek|lukas|lukáš|male|muž/i.test(v.name));
                     if (maleAny) return { voice: maleAny, isMale: true };
                     const natural = matching.find(v => /natural|online|neural|google/i.test(v.name));
                     return { voice: natural || matching[0], isMale: false };
@@ -5652,7 +5665,7 @@
 
                     // Prozodická kalibrace pro srozumitelnost v nádražní hale:
                     // oslovení svižné a zřetelné, čísla a nástupiště o chloupek pečlivější, závěr klidný a jistý
-                    const basePitch = picked.isMale ? 0.96 : 0.88;
+                    const basePitch = picked.isMale ? 0.82 : 0.88;
                     const role = chunk.prosody || 'body';
                     if (role === 'alert') {
                         utt.pitch = Math.min(1.10, basePitch + 0.05);
@@ -5933,7 +5946,7 @@
                 const { voice, isMale } = selectVoice('cs-CZ');
                 if (!voice) return 'Hlas: výchozí systémový';
                 const shortName = voice.name.replace(/Microsoft\s+/i, '').replace(/\s*-\s*Czech.*$/i, '').trim();
-                return `Hlas: ${shortName}${isMale ? ' • mužský' : ' • baryton'}`;
+                return `Hlas: ${shortName}${isMale ? ' • mužský baryton' : ' • výchozí hlas'}`;
             }
 
             function syncPaEffect() {
@@ -7602,6 +7615,8 @@
                 ['Ostrov n. Ohří', 'Ostrov nad Ohří'],
                 ['Žďár n.Sáz.', 'Žďár nad Sázavou'],
                 ['Warszawa Gł.', 'Warszawa Główny'],
+                ['Wodzislaw Sl.', 'Wodzisław Śląski'],
+                ['Wodzisław Śl.', 'Wodzisław Śląski'],
                 ['Wien Franz.J. Bf.', 'Wien Franz-Josefs-Bahnhof'],
                 ['Wr. Neustadt', 'Wiener Neustadt'],
                 ['Wr.Neustadt', 'Wiener Neustadt'],
@@ -7661,14 +7676,16 @@
                 }
                 const carrierChecks = [
                     ['ČD, a.s.', 'České dráhy'],
-                    ['RJ', 'Regiodžet'],
-                    ['RJET', 'Regiodžet'],
-                    ['RegioJet, a.s.', 'Regiodžet'],
-                    ['RegioJet ÚK', 'Regiodžet ú ká'],
+                    ['RJ', 'regyjo džet'],
+                    ['RJET', 'regyjo džet'],
+                    ['RegioJet, a.s.', 'regyjo džet'],
+                    ['RegioJet ÚK', 'regyjo džet uu ká'],
+                    ['RegioJet UK', 'regyjo džet uu ká'],
+                    ['RegioJET ÚK, s.r.o.', 'regyjo džet uu ká'],
                     ['ARRIVA vlaky s.r.o.', 'Arryva vlaky'],
                     ['GWTR', 'GéWé Trejn Régio'],
                     ['KŽC', 'Ká Žé Cé Doprava'],
-                    ['AŽD', 'Á žet dé Praha'],
+                    ['AŽD', 'aa žet dé Praha'],
                     ['Die Länderbahn CZ s.r.o.', 'Dý Lendrbán'],
                     ['DB', 'Dojče bán'],
                     ['KD', 'Koleje Dolnošlonské'],
@@ -7684,10 +7701,34 @@
                     else failLines.push(`<span class="diag-fail">✗ Dopravce ${escapeHtml(cIn)} → "${escapeHtml(got)}" (oček.: "${escapeHtml(cExp)}")</span>`);
                 }
 
+                const categoryChecks = [
+                    ['IC', 'vlak inter sity'],
+                    ['EC', 'vlak Eurosity'],
+                    ['SC', 'vlak super sity'],
+                    ['EN', 'vlak Euronajt'],
+                    ['rj', 'vlak Rejldžet'],
+                    ['RJ', 'vlak regyjo džet']
+                ];
+                let categoryPass = 0;
+                for (const [type, expected] of categoryChecks) {
+                    const text = HisRailwayAnnouncer.buildAnnouncementText({
+                        type, trainNumber: `${type} 123`, trainNumOnly: '123',
+                        operator: 'ČD', dest: 'Praha', hour: '12', minute: '00'
+                    });
+                    if (text.includes(expected)) categoryPass++;
+                    else failLines.push(`<span class="diag-fail">✗ Kategorie ${escapeHtml(type)} → "${escapeHtml(text)}" (oček.: "${escapeHtml(expected)}")</span>`);
+                }
+
                 const lineChecks = [
-                    ['U12', 'linky úú dvanáct'],
-                    ['u2', 'linky úú dva'],
-                    ['U12/S9', 'linky úú dvanáct a es devět']
+                    ['U12', 'linky uu dvanáct'],
+                    ['u2', 'linky uu dva'],
+                    ['U12/S9', 'linky uu dvanáct a es devět'],
+                    ['A1', 'linky aa jedna'],
+                    ['E2', 'linky ee dva'],
+                    ['I3', 'linky ii tři'],
+                    ['O4', 'linky oo čtyři'],
+                    ['Y5', 'linky yy pět'],
+                    ['S9e', 'linky es devět ee']
                 ];
                 let lPass = 0;
                 for (const [lineIn, lineExp] of lineChecks) {
@@ -7708,7 +7749,12 @@
                     ['1B', 'od nástupiště číslo jedna bé', ''],
                     ['1A-B', 'od nástupiště číslo jedna, sektory aa a bé', ''],
                     ['1AB', 'od nástupiště číslo jedna, sektory aa a bé', ''],
-                    ['2D-F', 'od nástupiště číslo dva, sektory dé, é, ef', ''],
+                    ['2D-F', 'od nástupiště číslo dva, sektory dé, ee, ef', ''],
+                    ['1E', 'od nástupiště číslo jedna ee', ''],
+                    ['1I', 'od nástupiště číslo jedna ii', ''],
+                    ['1O', 'od nástupiště číslo jedna oo', ''],
+                    ['1U', 'od nástupiště číslo jedna uu', ''],
+                    ['1Y', 'od nástupiště číslo jedna yy', ''],
                     ['3A-D', 'od nástupiště číslo tři, sektory aa, bé, cé, dé', ''],
                     ['1S-J', 'od nástupiště číslo jedna, severní a jižní část', ''],
                     ['BUS', 'ze zastávky náhradní autobusové dopravy', ''],
@@ -7744,7 +7790,7 @@
                 }
 
                 const st = HisRailwayAnnouncer.getDictionaryStats();
-                lines.push(`<span class="${pass === EMBEDDED_ABBREV_TESTS.length ? 'diag-ok' : 'diag-fail'}">Stanice: ${pass}/${EMBEDDED_ABBREV_TESTS.length} OK</span> | <span class="${cPass === carrierChecks.length ? 'diag-ok' : 'diag-fail'}">Dopravci: ${cPass}/${carrierChecks.length} OK</span> | <span class="${lPass === lineChecks.length ? 'diag-ok' : 'diag-fail'}">Linky: ${lPass}/${lineChecks.length} OK</span> | <span class="${pPass === platformChecks.length ? 'diag-ok' : 'diag-fail'}">Nástupiště: ${pPass}/${platformChecks.length} OK</span> | <span class="${tPass === timeChecks.length ? 'diag-ok' : 'diag-fail'}">Časy: ${tPass}/${timeChecks.length} OK</span>`);
+                lines.push(`<span class="${pass === EMBEDDED_ABBREV_TESTS.length ? 'diag-ok' : 'diag-fail'}">Stanice: ${pass}/${EMBEDDED_ABBREV_TESTS.length} OK</span> | <span class="${cPass === carrierChecks.length ? 'diag-ok' : 'diag-fail'}">Dopravci: ${cPass}/${carrierChecks.length} OK</span> | <span class="${categoryPass === categoryChecks.length ? 'diag-ok' : 'diag-fail'}">Kategorie: ${categoryPass}/${categoryChecks.length} OK</span> | <span class="${lPass === lineChecks.length ? 'diag-ok' : 'diag-fail'}">Linky: ${lPass}/${lineChecks.length} OK</span> | <span class="${pPass === platformChecks.length ? 'diag-ok' : 'diag-fail'}">Nástupiště: ${pPass}/${platformChecks.length} OK</span> | <span class="${tPass === timeChecks.length ? 'diag-ok' : 'diag-fail'}">Časy: ${tPass}/${timeChecks.length} OK</span>`);
                 const workerErrInfo = st.lastError || (st.errors && (st.errors.stations || st.errors.carriers)) || '';
                 const verTag = st.workerVersion ? ` (${escapeHtml(st.workerVersion)})` : '';
                 lines.push(`Worker${verTag}: ${st.fromWorker ? `<span class="diag-ok">${st.stations} stanic${st.pairs > 0 ? `, ${st.pairs} párů` : ''}</span>` : `<span class="diag-warn">nejsou načtena data stanice.csv${workerErrInfo ? ' – ' + escapeHtml(workerErrInfo) : ''}</span>`}, ${st.carriers} dopravců`);
