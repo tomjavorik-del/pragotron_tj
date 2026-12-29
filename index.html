@@ -2216,16 +2216,6 @@
             <!-- 1. Rychlý výběr stanic -->
             <div class="quick-stations" id="quickStations">
                 <span class="quick-label">Rychlý výběr:</span>
-                <button type="button" class="chip active" data-name="Chomutov" data-sz="1622">Chomutov</button>
-                <button type="button" class="chip" data-name="Praha hl. n." data-sz="">Praha hl. n.</button>
-                <button type="button" class="chip" data-name="Kralupy nad Vltavou" data-sz="">Kralupy n. Vlt.</button>
-                <button type="button" class="chip" data-name="Brno hl. n." data-sz="">Brno hl. n.</button>
-                <button type="button" class="chip" data-name="Plzeň hl. n." data-sz="">Plzeň hl. n.</button>
-                <button type="button" class="chip" data-name="Ústí nad Labem hl. n." data-sz="">Ústí n. L. hl. n.</button>
-                <button type="button" class="chip" data-name="Ostrava hl. n." data-sz="">Ostrava hl. n.</button>
-                <button type="button" class="chip" data-name="Pardubice hl. n." data-sz="">Pardubice hl. n.</button>
-                <button type="button" class="chip" data-name="Most" data-sz="">Most</button>
-                <button type="button" class="chip" data-name="Slaný" data-sz="">Slaný</button>
             </div>
 
             <!-- 2. Systém hlášení HIS (styl Václava Knopa) -->
@@ -2522,6 +2512,7 @@
         const SZ_MEMORY_KEY = 'pragotron_sz_memory_v6';
         const SZ_LIST_CACHE_KEY = 'pragotron_sz_list_cache_v6';
         const HIS_DICTS_CACHE_KEY = 'pragotron_his_dicts_v6';
+        const RECENT_STATIONS_KEY = 'pragotron_recent_stations_v1';
         const LIVE_BOARD_CACHE_KEY = 'pragotron_live_board_v1';
         const LIVE_BOARD_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -2630,6 +2621,8 @@
             activeController: null,
             suggestTimer: null,
             szMemory: [],
+            recentStations: [],
+            pendingRecentStation: false,
             departuresQueue: [],
             liveBoardMeta: null,
             liveBoardStale: false,
@@ -3552,15 +3545,15 @@
             const TENS = ['', '', 'dvacet', 'třicet', 'čtyřicet', 'padesát', 'šedesát', 'sedmdesát', 'osmdesát', 'devadesát'];
             const HUNDREDS = ['', 'sto', 'dvě stě', 'tři sta', 'čtyři sta', 'pět set', 'šest set', 'sedm set', 'osm set', 'devět set'];
 
+            // Dvojice bez diakritiky omezuje čtení názvu izolovaného znaku ("ú s čárkou").
+            const VOWEL_LETTER_SPEECH = { A: 'aa', E: 'ee', I: 'ii', O: 'oo', U: 'uu', Y: 'yy' };
             const LINE_LETTER_SPEECH = {
                 S: 'es',
                 R: 'er',
                 L: 'el',
-                U: 'úú',
+                ...VOWEL_LETTER_SPEECH,
                 T: 'té',
                 P: 'pé',
-                E: 'é',
-                A: 'aa',
                 B: 'bé',
                 C: 'cé',
                 D: 'dé',
@@ -3575,18 +3568,18 @@
                 'ČESKÉ DRÁHY': 'České dráhy',
                 'RJ': 'Regiodžet',
                 'RJET': 'Regiodžet',
-                'RJET ÚK': 'Regiodžet ú ká',
-                'RJET UK': 'Regiodžet ú ká',
+                'RJET ÚK': 'Regiodžet uu ká',
+                'RJET UK': 'Regiodžet uu ká',
                 'REGJ': 'Regiodžet',
                 'REGIOJET': 'Regiodžet',
-                'REGIOJET ÚK': 'Regiodžet ú ká',
-                'REGIOJET UK': 'Regiodžet ú ká',
-                'REGIODŽET ÚK': 'Regiodžet ú ká',
-                'REGIODZET UK': 'Regiodžet ú ká',
-                'RJÚK': 'Regiodžet ú ká',
-                'RJUK': 'Regiodžet ú ká',
-                'RJ ÚK': 'Regiodžet ú ká',
-                'RJ UK': 'Regiodžet ú ká',
+                'REGIOJET ÚK': 'Regiodžet uu ká',
+                'REGIOJET UK': 'Regiodžet uu ká',
+                'REGIODŽET ÚK': 'Regiodžet uu ká',
+                'REGIODZET UK': 'Regiodžet uu ká',
+                'RJÚK': 'Regiodžet uu ká',
+                'RJUK': 'Regiodžet uu ká',
+                'RJ ÚK': 'Regiodžet uu ká',
+                'RJ UK': 'Regiodžet uu ká',
                 'ARR': 'Arryva vlaky',
                 'ARRV': 'Arryva vlaky',
                 'ARRIVA': 'Arryva vlaky',
@@ -3610,9 +3603,9 @@
                 'KŽC': 'Ká Žé Cé Doprava',
                 'KZC': 'Ká Žé Cé Doprava',
                 'KŽC DOPRAVA': 'Ká Žé Cé Doprava',
-                'AŽD': 'Á žet dé Praha',
-                'AZD': 'Á žet dé Praha',
-                'AŽD PRAHA': 'Á žet dé Praha',
+                'AŽD': 'aa žet dé Praha',
+                'AZD': 'aa žet dé Praha',
+                'AŽD PRAHA': 'aa žet dé Praha',
                 'MBM': 'eM Bé eM rejl',
                 'MBM RAIL': 'eM Bé eM rejl',
                 'GEP': 'Gepard Express',
@@ -3710,10 +3703,14 @@
                 const raw = String(rawOperator || '').trim();
                 if (!raw) return '';
                 const direct = resolveSingleCarrier(raw);
-                if (direct) return direct;
+                const normalizeVowels = (text) => text.replace(
+                    /(^|[\s,(])([ÁÉÍÓÚÝ])(?=$|[\s,.)])/gi,
+                    (_, prefix, vowel) => prefix + VOWEL_LETTER_SPEECH[stripDiacritics(vowel).toUpperCase()]
+                );
+                if (direct) return normalizeVowels(direct);
                 if (raw.includes('/')) {
                     const parts = raw.split('/').map(p => resolveSingleCarrier(p)).filter(Boolean);
-                    if (parts.length > 0) return Array.from(new Set(parts)).join(' a ');
+                    if (parts.length > 0) return normalizeVowels(Array.from(new Set(parts)).join(' a '));
                 }
                 return '';
             }
@@ -3935,11 +3932,12 @@
             };
 
             const SECTOR_LETTER_SPEECH = {
-                A: 'aa', B: 'bé', C: 'cé', D: 'dé', E: 'é', F: 'ef',
-                G: 'gé', H: 'há', I: 'í', J: 'jé', K: 'ká', L: 'el',
-                M: 'em', N: 'en', O: 'ó', P: 'pé', Q: 'kvé', R: 'er',
-                S: 'es', T: 'té', U: 'ú', V: 'vé', W: 'dvojité vé',
-                X: 'iks', Y: 'ypsilon', Z: 'zet'
+                ...VOWEL_LETTER_SPEECH,
+                B: 'bé', C: 'cé', D: 'dé', F: 'ef',
+                G: 'gé', H: 'há', J: 'jé', K: 'ká', L: 'el',
+                M: 'em', N: 'en', P: 'pé', Q: 'kvé', R: 'er',
+                S: 'es', T: 'té', V: 'vé', W: 'dvojité vé',
+                X: 'iks', Z: 'zet'
             };
 
             // Převod přípony nástupiště (vč. čárky/mezery) na autentickou železniční podobu:
@@ -4130,6 +4128,7 @@
 
             // Rozšířený slovník častých i nejednoznačných zkratek stanic SŽ
             const EXACT_STATION_EXPANSIONS = {
+                'trebechovice p o': 'Třebechovice pod Orebem',
                 'st mesto u uh h': 'Staré Město u Uherského Hradiště',
                 'st mesto u uh hr': 'Staré Město u Uherského Hradiště',
                 'st mesto u uh hrad': 'Staré Město u Uherského Hradiště',
@@ -6047,6 +6046,18 @@
                 }
             } catch {}
 
+            try {
+                const recent = JSON.parse(localStorage.getItem(RECENT_STATIONS_KEY) || '[]');
+                if (Array.isArray(recent)) {
+                    const seen = new Set();
+                    state.recentStations = recent.filter(st => {
+                        if (!st || typeof st.name !== 'string' || !/^\d+$/.test(st.key) || seen.has(st.key)) return false;
+                        seen.add(st.key);
+                        return true;
+                    }).slice(0, 10);
+                }
+            } catch {}
+
             if (!state.szMemory.some(s => s.key === '1622')) {
                 state.szMemory.unshift({ name: 'Chomutov', key: '1622', matchKey: stationMatchKey('Chomutov') });
             }
@@ -6086,6 +6097,19 @@
             try {
                 localStorage.setItem(SZ_MEMORY_KEY, JSON.stringify(state.szMemory));
             } catch {}
+            renderQuickChips();
+        }
+
+        function rememberRecentStation(name, key) {
+            const clean = cleanHeaderStationName(name);
+            if (!clean || !/^\d+$/.test(String(key)) || /^Stanice SŽ/i.test(clean)) return;
+            const rec = { name: clean, key: String(key) };
+            state.recentStations = [rec, ...state.recentStations.filter(st => st.key !== rec.key)].slice(0, 10);
+            try {
+                localStorage.setItem(RECENT_STATIONS_KEY, JSON.stringify(state.recentStations));
+            } catch {
+                console.warn('Historii stanic se nepodařilo uložit.');
+            }
             renderQuickChips();
         }
 
@@ -6762,6 +6786,10 @@
                 if (signal.aborted) return;
 
                 rememberSzStation(result.stationName, state.szKey);
+                if (state.pendingRecentStation) {
+                    rememberRecentStation(result.stationName, key);
+                    state.pendingRecentStation = false;
+                }
                 state.stationQuery = result.stationName;
                 syncStationSignSize(result.stationName);
                 saveSettings();
@@ -6921,6 +6949,7 @@
             const remembered = !szKey ? findRememberedSzStation(name) : null;
             state.stationQuery = name;
             state.szKey = szKey || (remembered ? remembered.key : '');
+            state.pendingRecentStation = true;
             closeStationSignSearch(false);
             syncStationSignSize(name);
             if (state.source === 'demo') {
@@ -6945,6 +6974,7 @@
             const extractedKey = extractSzKeyFromInput(raw);
             if (extractedKey) {
                 state.szKey = extractedKey;
+                state.pendingRecentStation = true;
                 const existing = state.szMemory.find(s => s.key === extractedKey);
                 state.stationQuery = existing ? existing.name : `Stanice SŽ #${extractedKey}`;
                 if (state.source === 'demo') {
@@ -6964,22 +6994,20 @@
             const container = document.getElementById('quickStations');
             if (!container) return;
 
-            state.szMemory.forEach(st => {
-                const existing = Array.from(container.querySelectorAll('.chip')).find(c =>
-                    stationMatchKey(c.getAttribute('data-name')) === st.matchKey || c.getAttribute('data-sz') === st.key
-                );
-                if (existing) {
-                    existing.setAttribute('data-sz', st.key);
-                } else {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'chip';
-                    btn.setAttribute('data-name', st.name);
-                    btn.setAttribute('data-sz', st.key);
-                    btn.textContent = st.name;
-                    container.appendChild(btn);
-                    bindChip(btn);
-                }
+            container.replaceChildren();
+            const label = document.createElement('span');
+            label.className = 'quick-label';
+            label.textContent = state.recentStations.length ? 'Naposledy vybrané:' : 'Zatím žádné vyhledané stanice.';
+            container.appendChild(label);
+            state.recentStations.forEach(st => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'chip';
+                btn.setAttribute('data-name', st.name);
+                btn.setAttribute('data-sz', st.key);
+                btn.textContent = st.name;
+                container.appendChild(btn);
+                bindChip(btn);
             });
             highlightActiveChip(state.stationQuery, state.szKey);
         }
@@ -7546,6 +7574,8 @@
                 ['Č. Budějovice již. zast.', 'České Budějovice jižní zastávka'],
                 ['Č.Třebová', 'Česká Třebová'],
                 ['Č. Třebová zast.', 'Česká Třebová zastávka'],
+                ['Třebechovice p.O', 'Třebechovice pod Orebem'],
+                ['Třebechovice p. O.', 'Třebechovice pod Orebem'],
                 ['Č. Lípa stř.', 'Česká Lípa střed'],
                 ['Lysá n. Labem', 'Lysá nad Labem'],
                 ['Lysá n.Lab.', 'Lysá nad Labem'],
@@ -7664,11 +7694,11 @@
                     ['RJ', 'Regiodžet'],
                     ['RJET', 'Regiodžet'],
                     ['RegioJet, a.s.', 'Regiodžet'],
-                    ['RegioJet ÚK', 'Regiodžet ú ká'],
+                    ['RegioJet ÚK', 'Regiodžet uu ká'],
                     ['ARRIVA vlaky s.r.o.', 'Arryva vlaky'],
                     ['GWTR', 'GéWé Trejn Régio'],
                     ['KŽC', 'Ká Žé Cé Doprava'],
-                    ['AŽD', 'Á žet dé Praha'],
+                    ['AŽD', 'aa žet dé Praha'],
                     ['Die Länderbahn CZ s.r.o.', 'Dý Lendrbán'],
                     ['DB', 'Dojče bán'],
                     ['KD', 'Koleje Dolnošlonské'],
@@ -7685,9 +7715,15 @@
                 }
 
                 const lineChecks = [
-                    ['U12', 'linky úú dvanáct'],
-                    ['u2', 'linky úú dva'],
-                    ['U12/S9', 'linky úú dvanáct a es devět']
+                    ['U12', 'linky uu dvanáct'],
+                    ['u2', 'linky uu dva'],
+                    ['U12/S9', 'linky uu dvanáct a es devět'],
+                    ['A1', 'linky aa jedna'],
+                    ['E2', 'linky ee dva'],
+                    ['I3', 'linky ii tři'],
+                    ['O4', 'linky oo čtyři'],
+                    ['Y5', 'linky yy pět'],
+                    ['S9e', 'linky es devět ee']
                 ];
                 let lPass = 0;
                 for (const [lineIn, lineExp] of lineChecks) {
@@ -7708,7 +7744,12 @@
                     ['1B', 'od nástupiště číslo jedna bé', ''],
                     ['1A-B', 'od nástupiště číslo jedna, sektory aa a bé', ''],
                     ['1AB', 'od nástupiště číslo jedna, sektory aa a bé', ''],
-                    ['2D-F', 'od nástupiště číslo dva, sektory dé, é, ef', ''],
+                    ['2D-F', 'od nástupiště číslo dva, sektory dé, ee, ef', ''],
+                    ['1E', 'od nástupiště číslo jedna ee', ''],
+                    ['1I', 'od nástupiště číslo jedna ii', ''],
+                    ['1O', 'od nástupiště číslo jedna oo', ''],
+                    ['1U', 'od nástupiště číslo jedna uu', ''],
+                    ['1Y', 'od nástupiště číslo jedna yy', ''],
                     ['3A-D', 'od nástupiště číslo tři, sektory aa, bé, cé, dé', ''],
                     ['1S-J', 'od nástupiště číslo jedna, severní a jižní část', ''],
                     ['BUS', 'ze zastávky náhradní autobusové dopravy', ''],
