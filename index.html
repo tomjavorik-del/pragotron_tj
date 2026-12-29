@@ -133,6 +133,15 @@
             gap: 6px;
         }
 
+        @media (orientation: portrait), (max-width: 720px) {
+            body.clean-mode .exit-clean-btn {
+                position: static;
+                align-self: flex-start;
+                flex-shrink: 0;
+                margin-bottom: 8px;
+            }
+        }
+
         /* ==========================================================================
            2. HLAVNÍ OBAL A KOMPAKTNÍ HORNÍ LIŠTA
            ========================================================================== */
@@ -3547,7 +3556,7 @@
                 S: 'es',
                 R: 'er',
                 L: 'el',
-                U: 'ú',
+                U: 'úú',
                 T: 'té',
                 P: 'pé',
                 E: 'é',
@@ -5952,6 +5961,7 @@
                 getDictionaryStats: () => ({ ...workerDictStats }),
                 expandStationText: expandCzechStationName,
                 resolveCarrier: resolveCarrierSpokenName,
+                formatLine: formatLineHis,
                 formatPlatform: formatPlatformHis,
                 formatTime: formatCzechTimeHis,
                 formatStationText: (raw) => formatStationSegments(raw, state.hisForeignNative, 'flat').map(c => c.text).join(' '),
@@ -7674,6 +7684,18 @@
                     else failLines.push(`<span class="diag-fail">✗ Dopravce ${escapeHtml(cIn)} → "${escapeHtml(got)}" (oček.: "${escapeHtml(cExp)}")</span>`);
                 }
 
+                const lineChecks = [
+                    ['U12', 'linky úú dvanáct'],
+                    ['u2', 'linky úú dva'],
+                    ['U12/S9', 'linky úú dvanáct a es devět']
+                ];
+                let lPass = 0;
+                for (const [lineIn, lineExp] of lineChecks) {
+                    const got = HisRailwayAnnouncer.formatLine(lineIn);
+                    if (got === lineExp) lPass++;
+                    else failLines.push(`<span class="diag-fail">✗ Linka ${escapeHtml(lineIn)} → "${escapeHtml(got)}" (oček.: "${escapeHtml(lineExp)}")</span>`);
+                }
+
                 const platformChecks = [
                     ['1', 'od nástupiště číslo jedna', ''],
                     ['7S', 'od nástupiště číslo sedm, severní část', ''],
@@ -7722,7 +7744,7 @@
                 }
 
                 const st = HisRailwayAnnouncer.getDictionaryStats();
-                lines.push(`<span class="${pass === EMBEDDED_ABBREV_TESTS.length ? 'diag-ok' : 'diag-fail'}">Stanice: ${pass}/${EMBEDDED_ABBREV_TESTS.length} OK</span> | <span class="${cPass === carrierChecks.length ? 'diag-ok' : 'diag-fail'}">Dopravci: ${cPass}/${carrierChecks.length} OK</span> | <span class="${pPass === platformChecks.length ? 'diag-ok' : 'diag-fail'}">Nástupiště: ${pPass}/${platformChecks.length} OK</span> | <span class="${tPass === timeChecks.length ? 'diag-ok' : 'diag-fail'}">Časy: ${tPass}/${timeChecks.length} OK</span>`);
+                lines.push(`<span class="${pass === EMBEDDED_ABBREV_TESTS.length ? 'diag-ok' : 'diag-fail'}">Stanice: ${pass}/${EMBEDDED_ABBREV_TESTS.length} OK</span> | <span class="${cPass === carrierChecks.length ? 'diag-ok' : 'diag-fail'}">Dopravci: ${cPass}/${carrierChecks.length} OK</span> | <span class="${lPass === lineChecks.length ? 'diag-ok' : 'diag-fail'}">Linky: ${lPass}/${lineChecks.length} OK</span> | <span class="${pPass === platformChecks.length ? 'diag-ok' : 'diag-fail'}">Nástupiště: ${pPass}/${platformChecks.length} OK</span> | <span class="${tPass === timeChecks.length ? 'diag-ok' : 'diag-fail'}">Časy: ${tPass}/${timeChecks.length} OK</span>`);
                 const workerErrInfo = st.lastError || (st.errors && (st.errors.stations || st.errors.carriers)) || '';
                 const verTag = st.workerVersion ? ` (${escapeHtml(st.workerVersion)})` : '';
                 lines.push(`Worker${verTag}: ${st.fromWorker ? `<span class="diag-ok">${st.stations} stanic${st.pairs > 0 ? `, ${st.pairs} párů` : ''}</span>` : `<span class="diag-warn">nejsou načtena data stanice.csv${workerErrInfo ? ' – ' + escapeHtml(workerErrInfo) : ''}</span>`}, ${st.carriers} dopravců`);
