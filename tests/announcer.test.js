@@ -71,7 +71,8 @@ test('formatStationText rozvíjí zkratky stanic', () => {
     assert.strictEqual(his.formatStationText('Kralupy n. Vlt.'), 'Kralupy nad Vltavou');
 });
 
-test('dopravce RJ ÚK se vyslovuje jako Regiojet bez krajské přípony', () => {
-    assert.strictEqual(his.resolveCarrier('RJ ÚK'), 'regyjo džet');
+test('dopravce RJ ÚK se vyslovuje jako Regiojet uu ká', () => {
+    assert.strictEqual(his.resolveCarrier('RJ ÚK'), 'regyjo džet uu ká');
+    assert.strictEqual(his.resolveCarrier('RJ UK'), 'regyjo džet uu ká');
     assert.strictEqual(his.resolveCarrier('RJ'), 'regyjo džet');
 });
