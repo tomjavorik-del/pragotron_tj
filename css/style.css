@@ -1885,12 +1885,14 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
             border-radius: 6px;
             padding: 8px 10px;
+            min-width: 0;
         }
 
         .modal-meta-label {
-            font-size: 0.68rem;
+            font-size: clamp(0.58rem, 2.6vw, 0.68rem);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.03em;
+            overflow-wrap: anywhere;
             color: #9aa4b2;
             margin-bottom: 3px;
         }

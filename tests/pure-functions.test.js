@@ -78,3 +78,25 @@ test('sw.js předcachuje všechny skripty a styly z index.html', () => {
     assert.ok(assets.length >= 14);
     for (const a of assets) assert.ok(sw.includes(`'${a}'`), `${a} chybí v SHELL`);
 });
+
+test('stationQueryVariants: zkratky se rozepíší a zkusí i varianta bez „hlavní nádraží“', () => {
+    const c = vm.createContext({});
+    vm.runInContext(extract('stationQueryVariants'), c);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(c.stationQueryVariants('Praha hl. n.'))),
+        ['Praha hl. n.', 'Praha hlavní nádraží', 'Praha']);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(c.stationQueryVariants('Ústí n. L. hl. n.'))),
+        ['Ústí n. L. hl. n.', 'Ústí nad Labem hlavní nádraží', 'Ústí nad Labem']);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(c.stationQueryVariants('Most'))), ['Most']);
+});
+
+test('searchSzStationViaProxy: při prázdném výsledku zkusí rozepsaný název', async () => {
+    const asked = [];
+    const c = vm.createContext({
+        stationQueryVariants: null,
+        searchSzStationOnce: async (q) => { asked.push(q); return q === 'Praha hlavní nádraží' ? [{ key: '1' }] : []; }
+    });
+    vm.runInContext([extract('stationQueryVariants'), extract('searchSzStationViaProxy')].join('\n'), c);
+    const r = await c.searchSzStationViaProxy('Praha hl. n.', null);
+    assert.strictEqual(r.length, 1);
+    assert.deepStrictEqual(asked, ['Praha hl. n.', 'Praha hlavní nádraží']);
+});
