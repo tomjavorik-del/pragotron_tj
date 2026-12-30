@@ -63,9 +63,17 @@ test('formatTime / formatPlatform / formatLine', () => {
     assert.strictEqual(his.formatPlatform('2A-B', 'k'), 'k nástupišti číslo dva, sektory aa a bé');
     assert.strictEqual(his.formatPlatform('', 'od'), '');
     assert.strictEqual(his.formatLine('S4'), 'linky es čtyři');
+    assert.strictEqual(his.formatLine('5'), 'linky pět');
+    assert.strictEqual(his.formatLine('12'), 'linky dvanáct');
+    assert.strictEqual(his.formatLine('5/12'), 'linky pět a dvanáct');
 });
 
 test('formatStationText rozvíjí zkratky stanic', () => {
     assert.strictEqual(his.formatStationText('Praha hl. n.'), 'Praha hlavní nádraží');
     assert.strictEqual(his.formatStationText('Kralupy n. Vlt.'), 'Kralupy nad Vltavou');
+});
+
+test('dopravce RJ ÚK se vyslovuje jako Regiojet bez krajské přípony', () => {
+    assert.strictEqual(his.resolveCarrier('RJ ÚK'), 'regyjo džet');
+    assert.strictEqual(his.resolveCarrier('RJ'), 'regyjo džet');
 });

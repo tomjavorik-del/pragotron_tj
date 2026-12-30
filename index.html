@@ -3587,12 +3587,12 @@
                 'REGIOJET UK': 'regyjo džet uu ká',
                 'REGIODŽET ÚK': 'regyjo džet uu ká',
                 'REGIODŽET UK': 'regyjo džet uu ká',
-                'REGIODZET ÚK': 'regyjo džet uu ká',
-                'REGIODZET UK': 'regyjo džet uu ká',
-                'RJÚK': 'regyjo džet uu ká',
-                'RJUK': 'regyjo džet uu ká',
-                'RJ ÚK': 'regyjo džet uu ká',
-                'RJ UK': 'regyjo džet uu ká',
+                'REGIODZET ÚK': 'regyjo džet',
+                'REGIODZET UK': 'regyjo džet',
+                'RJÚK': 'regyjo džet',
+                'RJUK': 'regyjo džet',
+                'RJ ÚK': 'regyjo džet',
+                'RJ UK': 'regyjo džet',
                 'ARR': 'Arryva vlaky',
                 'ARRV': 'Arryva vlaky',
                 'ARRIVA': 'Arryva vlaky',
@@ -3860,6 +3860,11 @@
                         const numPart = numberToCzechWords(m[2], 'count');
                         const tail = m[3] ? ` ${SECTOR_LETTER_SPEECH[m[3].toUpperCase()] || m[3]}` : '';
                         return `${spokenPrefix} ${numPart}${tail}`;
+                    }
+                    const num = t.match(/^(\d+)([A-Za-z])?$/);
+                    if (num) {
+                        const tail = num[2] ? ` ${SECTOR_LETTER_SPEECH[num[2].toUpperCase()] || num[2]}` : '';
+                        return `${numberToCzechWords(num[1], 'count')}${tail}`;
                     }
                     return t;
                 };
