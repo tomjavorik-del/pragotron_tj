@@ -68,3 +68,13 @@ test('fetchViaProxies: AbortError se nezkouší přes zálohu', async () => {
     await assert.rejects(() => c.fetchViaProxies('https://sz.example/', 1000, null), { name: 'AbortError' });
     assert.strictEqual(n, 1);
 });
+
+test('sw.js předcachuje všechny skripty a styly z index.html', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { pageHtml } = require('./app-source');
+    const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+    const assets = [...pageHtml.matchAll(/(?:src|href)="((?:js|css|icons)\/[^"]+)"/g)].map(m => m[1]);
+    assert.ok(assets.length >= 14);
+    for (const a of assets) assert.ok(sw.includes(`'${a}'`), `${a} chybí v SHELL`);
+});
