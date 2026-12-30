@@ -100,3 +100,14 @@ test('searchSzStationViaProxy: při prázdném výsledku zkusí rozepsaný náze
     assert.strictEqual(r.length, 1);
     assert.deepStrictEqual(asked, ['Praha hl. n.', 'Praha hlavní nádraží']);
 });
+
+test('fetchViaProxies: stránka bez tabulky (prázdná tabule) není chyba', async () => {
+    const c = vm.createContext({
+        FALLBACK_PROXY_URLS: [],
+        getActiveProxyUrl: () => 'https://hlavni.example/?url=',
+        sanitizeProxyUrl: (v) => v,
+        fetchWithSignal: async () => '<html><body><span>Žádné spoje</span></body></html>'
+    });
+    vm.runInContext(extract('fetchViaProxies'), c);
+    assert.ok((await c.fetchViaProxies('https://sz.example/', 1000, null)).includes('Žádné spoje'));
+});

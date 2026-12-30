@@ -39,7 +39,8 @@ async function fetchViaProxies(targetUrl, timeoutMs, signal, fetchOpts = {}) {
         const sep = base.includes('?') ? '' : '?url=';
         try {
             const html = await fetchWithSignal(`${base}${sep}${encodeURIComponent(targetUrl)}`, timeoutMs, signal, false, fetchOpts);
-            if (!/<(table|form)\b/i.test(html)) throw new Error('Proxy vrátila neplatnou odpověď.');
+            // Prázdná tabule (bez spojů) nemá tabulku, proto stačí, že jde o HTML stránku.
+            if (!/<(html|body|table|form)\b/i.test(html)) throw new Error('Proxy vrátila neplatnou odpověď.');
             return html;
         } catch (err) {
             if (err && err.name === 'AbortError') throw err;
