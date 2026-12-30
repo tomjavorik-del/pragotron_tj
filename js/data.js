@@ -39,7 +39,8 @@ async function fetchViaProxies(targetUrl, timeoutMs, signal, fetchOpts = {}) {
         const sep = base.includes('?') ? '' : '?url=';
         try {
             const html = await fetchWithSignal(`${base}${sep}${encodeURIComponent(targetUrl)}`, timeoutMs, signal, false, fetchOpts);
-            if (!/<(table|form)\b/i.test(html)) throw new Error('Proxy vrátila neplatnou odpověď.');
+            // Prázdná tabule (bez spojů) nemá tabulku, proto stačí, že jde o HTML stránku.
+            if (!/<(html|body|table|form)\b/i.test(html)) throw new Error('Proxy vrátila neplatnou odpověď.');
             return html;
         } catch (err) {
             if (err && err.name === 'AbortError') throw err;
@@ -192,7 +193,28 @@ async function loadSzStationList(signal) {
 }
 
 // --- A) SPRÁVA ŽELEZNIC (přes DEFAULT_PROXY_URL nebo uživatelskou proxy) ---
+// Varianty dotazu pro vyhledání na SŽ: zkratky (hl. n., n. L., n. Vlt.) rozepsané i bez přípony.
+function stationQueryVariants(query) {
+    const q = String(query || '').replace(/\s+/g, ' ').trim();
+    const expanded = q
+        .replace(/\bn\.\s*L\.?(?=\s|$)/gi, 'nad Labem')
+        .replace(/\bn\.\s*Vlt\.?(?=\s|$)/gi, 'nad Vltavou')
+        .replace(/\bhl\.\s*n\.?(?=\s|$)/gi, 'hlavní nádraží')
+        .replace(/\s+/g, ' ').trim();
+    const bare = expanded.replace(/\s*hlavní nádraží$/i, '').trim();
+    return [q, expanded, bare].filter((v, i, arr) => v && arr.indexOf(v) === i);
+}
+
 async function searchSzStationViaProxy(query, signal) {
+    let results = [];
+    for (const variant of stationQueryVariants(query)) {
+        results = await searchSzStationOnce(variant, signal);
+        if (results.length > 0) break;
+    }
+    return results;
+}
+
+async function searchSzStationOnce(query, signal) {
     const searchUrl = getProxySearchUrl(query);
     if (!searchUrl) {
         throw new Error('Není nastavena CORS proxy pro vyhledávání na Správě železnic.');
