@@ -46,6 +46,17 @@ window.addEventListener('DOMContentLoaded', () => {
     loadDepartures(false);
 });
 
+// Stav přepínacích tlačítek pro čtečky obrazovky (aria-pressed podle třídy btn-active).
+document.addEventListener('DOMContentLoaded', () => {
+    const sync = (btn) => btn.setAttribute('aria-pressed', String(btn.classList.contains('btn-active')));
+    ['btnSound', 'btnWall', 'btnNight', 'btnKiosk'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        sync(btn);
+        new MutationObserver(() => sync(btn)).observe(btn, { attributes: true, attributeFilter: ['class'] });
+    });
+});
+
 // Offline režim a instalace na plochu (jen přes http/https, ne přes file://).
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

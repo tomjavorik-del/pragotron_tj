@@ -78,3 +78,11 @@ test('sw.js předcachuje všechny skripty a styly z index.html', () => {
     assert.ok(assets.length >= 14);
     for (const a of assets) assert.ok(sw.includes(`'${a}'`), `${a} chybí v SHELL`);
 });
+
+test('buildBoardSummary: textový přehled tabule pro čtečky', () => {
+    const c = vm.createContext({});
+    vm.runInContext(extract('buildBoardSummary'), c);
+    const q = [{ type: 'Os', hour: '12', minute: '05', dest: 'Most', delay: '+5', platform: '2' }, null];
+    assert.strictEqual(c.buildBoardSummary(q, 'dep'), 'Odjezdy: Os 12:05 do Most, zpoždění +5, nástupiště 2.');
+    assert.strictEqual(c.buildBoardSummary([], 'arr'), 'Příjezdy: žádné spoje.');
+});

@@ -67,8 +67,23 @@ function createSlot(cls, mobileLabel) {
 let boardSeqToken = 0;
 
 // Skutečné řádkové přestavování Pragotron: další řádek se spustí až po doklapání předchozího
+// Textový přehled tabule pro čtečky obrazovky (bubny samy o sobě nejsou čitelné).
+function buildBoardSummary(queue, mode) {
+    const arr = mode === 'arr';
+    const rows = (queue || []).filter(Boolean).map(i => {
+        const parts = [`${i.type || 'vlak'} ${i.hour}:${i.minute} ${arr ? 'ze směru' : 'do'} ${i.dest}`];
+        if (i.delay) parts.push(`zpoždění ${i.delay}`);
+        if (i.platform) parts.push(`nástupiště ${i.platform}`);
+        return parts.join(', ');
+    });
+    const label = arr ? 'Příjezdy' : 'Odjezdy';
+    return rows.length ? `${label}: ${rows.join('; ')}.` : `${label}: žádné spoje.`;
+}
+
 function renderQueueToBoard(queue) {
     const token = ++boardSeqToken;
+    const summaryEl = document.getElementById('boardSummary');
+    if (summaryEl) summaryEl.textContent = buildBoardSummary(queue, state.boardMode);
     const cols = ['dest', 'via', 'type', 'hour', 'minute', 'delay', 'platform'];
 
     const runRow = (rowIdx) => {
