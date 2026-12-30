@@ -549,6 +549,8 @@ function initEventListeners() {
         ['Č. Budějovice již. zast.', 'České Budějovice jižní zastávka'],
         ['Č.Třebová', 'Česká Třebová'],
         ['Č. Třebová zast.', 'Česká Třebová zastávka'],
+        ['Třebechovice p.O', 'Třebechovice pod Orebem'],
+        ['Třebechovice p. O.', 'Třebechovice pod Orebem'],
         ['Č. Lípa stř.', 'Česká Lípa střed'],
         ['Lysá n. Labem', 'Lysá nad Labem'],
         ['Lysá n.Lab.', 'Lysá nad Labem'],
