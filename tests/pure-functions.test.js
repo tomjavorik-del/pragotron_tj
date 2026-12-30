@@ -1,11 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
-
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+const { appSource: src } = require('./app-source');
 
 // Vytáhne top-level funkci z inline skriptu podle názvu (konec = řádek s `        }`).
 function extract(name) {

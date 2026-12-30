@@ -5,8 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { JSDOM } = require('jsdom');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const src = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+const { appSource: src } = require('./app-source');
 
 function extract(name) {
     const m = new RegExp(`^ {8}function ${name}\\b[\\s\\S]*?^ {8}\\}`, 'm').exec(src);
