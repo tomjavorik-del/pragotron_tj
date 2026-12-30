@@ -111,3 +111,11 @@ test('fetchViaProxies: stránka bez tabulky (prázdná tabule) není chyba', asy
     vm.runInContext(extract('fetchViaProxies'), c);
     assert.ok((await c.fetchViaProxies('https://sz.example/', 1000, null)).includes('Žádné spoje'));
 });
+
+test('buildBoardSummary: textový přehled tabule pro čtečky', () => {
+    const c = vm.createContext({});
+    vm.runInContext(extract('buildBoardSummary'), c);
+    const q = [{ type: 'Os', hour: '12', minute: '05', dest: 'Most', delay: '+5', platform: '2' }, null];
+    assert.strictEqual(c.buildBoardSummary(q, 'dep'), 'Odjezdy: Os 12:05 do Most, zpoždění +5, nástupiště 2.');
+    assert.strictEqual(c.buildBoardSummary([], 'arr'), 'Příjezdy: žádné spoje.');
+});

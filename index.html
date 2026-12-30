@@ -292,7 +292,7 @@
                             <div class="fluorescent-cone" aria-hidden="true"></div>
                             <h1 id="boardMainTitle" class="board-main-title" title="Kliknutím přepnete mezi ODJEZDY a PŘÍJEZDY">ODJEZD</h1>
 
-                            <div class="board-header-row">
+                            <div class="board-header-row" aria-hidden="true">
                                 <div id="hdrDest">CÍLOVÁ STANICE</div>
                                 <div id="hdrVia">SMĚR JÍZDY</div>
                                 <div>DRUH VLAKU</div>
@@ -302,7 +302,8 @@
                             </div>
 
                             <!-- 10 pevných řádků s nezávislými 3D bubny -->
-                            <div id="boardRows" class="board-rows"></div>
+                            <div id="boardSummary" class="sr-only" role="region" aria-label="Přehled tabule"></div>
+                            <div id="boardRows" class="board-rows" aria-hidden="true"></div>
                         </div>
 
                         <div class="pragotron-logo" aria-hidden="true">PRAGOTRON</div>
