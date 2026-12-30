@@ -45,3 +45,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     loadDepartures(false);
 });
+
+// Offline režim a instalace na plochu (jen přes http/https, ne přes file://).
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+}
