@@ -1,0 +1,77 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { appSource, pageWithInlineScript } = require('./app-source');
+const { JSDOM, VirtualConsole } = require('jsdom');
+
+// Celá stránka se spustí v jsdom; háček (jen v testu) zpřístupní HisRailwayAnnouncer z privátní IIFE.
+const marker = "window.addEventListener('DOMContentLoaded'";
+assert.ok(appSource.includes(marker), 'marker DOMContentLoaded nenalezen');
+const html = pageWithInlineScript(src => src.replace(marker, `window.__his = HisRailwayAnnouncer;\n${marker}`));
+
+const virtualConsole = new VirtualConsole();
+const dom = new JSDOM(html, {
+    runScripts: 'dangerously',
+    url: 'http://localhost/',
+    pretendToBeVisual: true,
+    virtualConsole,
+    beforeParse(w) { w.fetch = () => Promise.reject(new Error('offline')); }
+});
+const his = dom.window.__his;
+test.after(() => dom.window.close());
+
+const train = {
+    hour: '03', minute: '23', type: 'Sp', trainNumber: 'Sp 1451', trainNumOnly: '1451',
+    operator: '', line: '', dest: 'ÚSTÍ N. L. HL. N.', destRaw: 'Ústí n. L. hl. n.',
+    via: '', viaAll: ['Jirkov zastávka', 'Most'], platform: '2', notes: '', delay: '', delayMin: 0
+};
+const say = (t, phase) => his.buildAnnouncementText(t, phase);
+
+test('hlášení: rozvinuté zkratky, číslo vlaku a čas', () => {
+    const s = say(train, 'boarding_ready');
+    assert.match(s, /spěšný vlak číslo čtrnáct padesát jedna/);
+    assert.match(s, /Ústí nad Labem hlavní nádraží/);
+    assert.match(s, /ve tři hodiny dvacet tři minut/);
+    assert.match(s, /bude přistaven k nástupišti číslo dva/);
+});
+
+test('hlášení: boarding_call zmíní mezistanice před cílem', () => {
+    assert.match(say(train, 'boarding_call'), /ve směru Jirkov zastávka, Most a Ústí nad Labem hlavní nádraží/);
+});
+
+test('hlášení: příjezd používá „ze směru“', () => {
+    const s = say(train, 'arriving');
+    assert.match(s, /přijíždí spěšný vlak/);
+    assert.match(s, /ze směru Ústí nad Labem/);
+});
+
+test('hlášení: zpoždění se vyslovuje slovy', () => {
+    assert.match(say({ ...train, delayMin: 12, delay: '+12' }, 'delay_change'), /o dvanáct minut opožděn/);
+});
+
+test('hlášení: poznámka o NAD přidá upozornění na úsek', () => {
+    const note = 'Náhradní autobusová doprava v úseku Most - Bílina je zavedena.';
+    assert.match(say({ ...train, notes: note }, 'boarding_call'),
+        /Upozorňujeme cestující, v úseku Most – Bílina je zavedena náhradní autobusová doprava/);
+});
+
+test('formatTime / formatPlatform / formatLine', () => {
+    assert.strictEqual(his.formatTime('14', '05'), 've čtrnáct hodin pět minut');
+    assert.strictEqual(his.formatTime('00', '00'), 'v nula hodin nula minut');
+    assert.strictEqual(his.formatPlatform('1', 'od'), 'od nástupiště číslo jedna');
+    assert.strictEqual(his.formatPlatform('2A-B', 'k'), 'k nástupišti číslo dva, sektory aa a bé');
+    assert.strictEqual(his.formatPlatform('', 'od'), '');
+    assert.strictEqual(his.formatLine('S4'), 'linky es čtyři');
+    assert.strictEqual(his.formatLine('5'), 'linky pět');
+    assert.strictEqual(his.formatLine('12'), 'linky dvanáct');
+    assert.strictEqual(his.formatLine('5/12'), 'linky pět a dvanáct');
+});
+
+test('formatStationText rozvíjí zkratky stanic', () => {
+    assert.strictEqual(his.formatStationText('Praha hl. n.'), 'Praha hlavní nádraží');
+    assert.strictEqual(his.formatStationText('Kralupy n. Vlt.'), 'Kralupy nad Vltavou');
+});
+
+test('dopravce RJ ÚK se vyslovuje jako Regiojet bez krajské přípony', () => {
+    assert.strictEqual(his.resolveCarrier('RJ ÚK'), 'regyjo džet');
+    assert.strictEqual(his.resolveCarrier('RJ'), 'regyjo džet');
+});

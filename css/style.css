@@ -1,0 +1,2147 @@
+        /* ==========================================================================
+           1. PROMĚNNÉ A ZÁKLADNÍ STYLY
+           ========================================================================== */
+        :root {
+            --panel-bg-top: #23272c;
+            --panel-bg-bottom: #181b1f;
+            --flap-dark-top: #1c2025;
+            --flap-dark-bottom: #15181c;
+            --flap-red-top: #b32622;
+            --flap-red-bottom: #971e1b;
+            --flap-blue-top: #22568c;
+            --flap-blue-bottom: #1a4470;
+            --flap-border: #0a0c0e;
+            --flap-text: #f3f5f8;
+            --flap-delay: #ffb300;
+
+            --ui-bg: rgba(18, 21, 26, 0.94);
+            --ui-border: rgba(255, 255, 255, 0.14);
+            --ui-text: #e8ecf1;
+            --ui-muted: #9aa4b2;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            min-height: 100dvh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            color: var(--ui-text);
+            background: radial-gradient(circle at top center, #262b33 0%, #111317 100%);
+            transition: background 0.35s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+        }
+
+        /* Autentická chomutovská okrová nádražní zeď s klenbami */
+        body.theme-wall {
+            background:
+                radial-gradient(ellipse 35% 48% at 14% 62%, rgba(255, 246, 208, 0.30) 0%, rgba(164, 134, 62, 0.18) 64%, transparent 66%),
+                radial-gradient(ellipse 35% 48% at 86% 62%, rgba(255, 246, 208, 0.30) 0%, rgba(164, 134, 62, 0.18) 64%, transparent 66%),
+                radial-gradient(circle at 50% 15%, rgba(255, 247, 212, 0.42) 0%, transparent 56%),
+                linear-gradient(180deg, #e5d186 0%, #d4bc6c 55%, #bfa455 100%);
+        }
+
+        /* Čistý nádražní režim – maximální využití plochy pro tabuli */
+        body.clean-mode {
+            justify-content: center;
+            padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        }
+
+        body.clean-mode .app-shell {
+            max-width: 1520px;
+            gap: 6px;
+        }
+
+        body.clean-mode .pragotron-assembly,
+        body.clean-mode .pragotron-outer-frame {
+            max-width: 1500px;
+        }
+
+        body.clean-mode .top-bar,
+        body.clean-mode .control-panel,
+        body.clean-mode .app-footer {
+            display: none !important;
+        }
+
+        .data-warning {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #f59e0b;
+            border-radius: 6px;
+            background: #422006;
+            color: #fef3c7;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .data-warning[hidden] {
+            display: none;
+        }
+
+        .exit-clean-btn {
+            display: none;
+            position: fixed;
+            top: max(8px, env(safe-area-inset-top));
+            left: max(8px, env(safe-area-inset-left));
+            z-index: 100;
+            background: rgba(18, 21, 26, 0.62);
+            color: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            opacity: 0.72;
+            transition: opacity 0.2s ease, background 0.2s ease;
+        }
+
+        .exit-clean-btn:hover {
+            opacity: 1;
+            background: rgba(18, 21, 26, 0.94);
+        }
+
+        body.clean-mode .exit-clean-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        @media (orientation: portrait), (max-width: 720px) {
+            body.clean-mode .exit-clean-btn {
+                position: static;
+                align-self: flex-start;
+                flex-shrink: 0;
+                margin-bottom: 8px;
+            }
+        }
+
+        /* ==========================================================================
+           2. HLAVNÍ OBAL A KOMPAKTNÍ HORNÍ LIŠTA
+           ========================================================================== */
+        .app-shell {
+            width: 100%;
+            max-width: 1320px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .top-bar {
+            width: 100%;
+            position: relative;
+            z-index: 60;
+            background: var(--ui-bg);
+            border: 1px solid var(--ui-border);
+            border-radius: 10px;
+            padding: 8px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+
+        .status-pill.live {
+            background: rgba(16, 185, 129, 0.16);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.42);
+        }
+
+        .status-pill.loading {
+            background: rgba(59, 130, 246, 0.18);
+            color: #93c5fd;
+            border-color: rgba(59, 130, 246, 0.42);
+        }
+
+        .status-pill.demo {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.42);
+        }
+
+        .status-pill.stale {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.42);
+        }
+
+        .status-pill.error {
+            background: rgba(239, 68, 68, 0.18);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-pill.live .status-dot {
+            animation: pulseDot 1.8s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.8); }
+        }
+
+        .top-bar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .countdown-label {
+            font-size: 0.78rem;
+            color: var(--ui-muted);
+            margin-right: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .countdown-label strong {
+            color: #ffffff;
+        }
+
+        .btn {
+            appearance: none;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: #272c35;
+            color: #f1f5f9;
+            padding: 7px 11px;
+            border-radius: 7px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+            min-height: 34px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:hover {
+            background: #343b47;
+            border-color: rgba(255, 255, 255, 0.32);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border-color: #3b82f6;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-active {
+            background: rgba(16, 185, 129, 0.24);
+            border-color: rgba(16, 185, 129, 0.62);
+            color: #6ee7b7;
+        }
+
+        .btn-attention {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: rgba(245, 158, 11, 0.58);
+            color: #fde68a;
+        }
+
+        /* ==========================================================================
+           3. ZJEDNODUŠENÝ SBALITELNÝ PANEL NASTAVENÍ
+           ========================================================================== */
+        .control-panel {
+            width: 100%;
+            background: var(--ui-bg);
+            border: 1px solid var(--ui-border);
+            border-radius: 10px;
+            padding: 14px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-panel.hidden {
+            display: none;
+        }
+
+        .search-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            position: relative;
+        }
+
+        .field-label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .field-label a {
+            color: #60a5fa;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .field-label a:hover {
+            text-decoration: underline;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            min-width: 0;
+            background: #171a20;
+            border: 1px solid #39414f;
+            border-radius: 7px;
+            color: #f8fafc;
+            padding: 8px 11px;
+            font-size: 0.86rem;
+            outline: none;
+            min-height: 38px;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+        }
+
+        .suggestions-box {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: #1a1e25;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+            z-index: 90;
+            max-height: 280px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .suggestions-box.open {
+            display: block;
+        }
+
+        .suggestion-item {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            color: #e2e8f0;
+            padding: 9px 11px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-item:hover {
+            background: #2b3444;
+        }
+
+        .suggestion-badge {
+            font-size: 0.72rem;
+            color: #94a3b8;
+            font-family: monospace;
+            white-space: nowrap;
+        }
+
+        .suggestion-badge.is-sz {
+            color: #6ee7b7;
+            background: rgba(16, 185, 129, 0.14);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .quick-stations {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .quick-label {
+            font-size: 0.75rem;
+            color: var(--ui-muted);
+            margin-right: 4px;
+        }
+
+        .chip {
+            appearance: none;
+            background: #20252d;
+            border: 1px solid #39414f;
+            color: #dbe4ef;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .chip:hover {
+            background: #2f3744;
+            border-color: #64748b;
+            color: #ffffff;
+        }
+
+        .chip.active {
+            background: #b32622;
+            border-color: #ef5350;
+            color: #ffffff;
+        }
+
+        /* Sbalitelná pokročilá sekce */
+        details.advanced-box {
+            background: rgba(13, 16, 20, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 8px;
+            padding: 9px 12px;
+        }
+
+        details.advanced-box summary {
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            user-select: none;
+            outline: none;
+        }
+
+        .advanced-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .diag-line {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            font-size: 0.76rem;
+            color: #93c5fd;
+        }
+
+        .diag-line.is-error {
+            color: #fca5a5;
+        }
+
+        .patina-row {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: #dbe4ef;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+
+        .patina-hint {
+            font-size: 0.72rem;
+            color: var(--ui-muted);
+        }
+
+        /* Jemná vizuální patina staršího kusu Pragotron (výchozí zapnuto) */
+        body.patina-on .pragotron-inner-panel::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(255, 244, 214, 0.045) 0%, transparent 62%),
+                linear-gradient(180deg, rgba(0, 0, 0, 0.06) 0%, transparent 18%, transparent 84%, rgba(0, 0, 0, 0.14) 100%);
+            z-index: 20;
+        }
+
+        /* ==========================================================================
+           4. NÁDRAŽNÍ SCÉNA: CEDULE STANICE + HODINY V PRAVÉM HORNÍM ROHU TABULE
+           ========================================================================== */
+        .station-scene {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 2px;
+        }
+
+        /* Společný obal přesně o šířce tabule Pragotron -> cedule i zářivka na stejné ose */
+        .pragotron-assembly {
+            width: 100%;
+            max-width: 1280px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            position: relative;
+        }
+
+        /* 3sloupcový symetrický pruh nad tabulí:
+           středová cedule přesně na ose tabule, hodiny v pravém horním rohu */
+        .scene-top-strip {
+            --ac-size: clamp(104px, 11.4vw, 148px);
+            --fc-w: clamp(174px, 18.2vw, 232px);
+            --fc-h: calc(var(--fc-w) * 0.355);
+            --clock-reserve: calc(var(--ac-size) + 16px);
+            width: 100%;
+            position: relative;
+            z-index: 50;
+            display: grid;
+            grid-template-columns: minmax(var(--clock-reserve), 1fr) minmax(0, auto) minmax(var(--clock-reserve), 1fr);
+            grid-template-areas: "spacer sign clock";
+            align-items: end;
+            column-gap: 10px;
+            margin-bottom: 0;
+        }
+
+        .scene-top-strip.clock-mode-flip {
+            --clock-reserve: calc(var(--fc-w) + 16px);
+        }
+
+        .top-strip-spacer {
+            grid-area: spacer;
+        }
+
+        /* Klasická modrá nádražní cedule Správy železnic (viditelná ve všech zobrazeních, čistá bez piktogramů, kliknutím vyhledává stanice) */
+        .sz-station-sign {
+            --sign-fs: clamp(1.85rem, 3.3vw, 2.85rem);
+            --sign-scale: 1;
+            grid-area: sign;
+            justify-self: center;
+            align-self: center;
+            position: relative;
+            z-index: 40;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: fit-content;
+            min-width: min(140px, 100%);
+            max-width: 100%;
+            margin-bottom: 12px;
+            background: linear-gradient(180deg, #00428a 0%, #00316b 100%);
+            color: #ffffff;
+            padding: 0;
+            border-radius: 4px;
+            box-shadow:
+                0 8px 22px rgba(0, 0, 0, 0.48),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            cursor: pointer;
+            user-select: none;
+            transition: filter 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        body.clean-mode .sz-station-sign {
+            --sign-fs: clamp(2.15rem, 3.8vw, 3.25rem);
+        }
+
+        .sz-station-sign:hover {
+            filter: brightness(1.08);
+        }
+
+        .sz-station-sign:focus-visible {
+            outline: 2px solid rgba(255, 255, 255, 0.8);
+            outline-offset: 2px;
+        }
+
+        .sz-station-sign.is-editing {
+            cursor: text;
+            box-shadow:
+                0 0 0 2px rgba(255, 255, 255, 0.72),
+                0 10px 26px rgba(0, 0, 0, 0.58);
+        }
+
+        .sz-station-sign-inner {
+            display: block;
+            border: none;
+            padding: 0.26em 0.85em 0.30em 0.85em;
+            font-family: 'Barlow', 'Bahnschrift', 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
+            font-size: calc(var(--sign-fs) * var(--sign-scale));
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            line-height: 1.15;
+            text-align: center;
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .sz-station-sign.is-editing .sz-station-sign-inner {
+            visibility: hidden;
+        }
+
+        .sz-station-sign-input {
+            display: none;
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0.26em 0.85em 0.30em 0.85em;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-family: 'Barlow', 'Bahnschrift', 'DIN Alternate', 'Helvetica Neue', Arial, sans-serif;
+            font-size: calc(var(--sign-fs) * var(--sign-scale));
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            line-height: 1.15;
+            text-align: center;
+            color: #ffffff;
+            caret-color: #ffffff;
+        }
+
+        .sz-station-sign-input::placeholder {
+            color: rgba(255, 255, 255, 0.56);
+        }
+
+        .sz-station-sign.is-editing .sz-station-sign-input {
+            display: block;
+        }
+
+        .sz-sign-suggestions {
+            top: calc(100% + 6px);
+            left: 50%;
+            right: auto;
+            transform: translateX(-50%);
+            min-width: max(100%, 280px);
+            max-width: min(92vw, 480px);
+            z-index: 150;
+            cursor: default;
+        }
+
+        body.night-mode .sz-station-sign {
+            background: linear-gradient(180deg, #00346e 0%, #002652 86%, #0b335c 100%);
+            box-shadow:
+                0 8px 24px rgba(0, 0, 0, 0.78),
+                0 4px 18px rgba(255, 228, 154, 0.16),
+                inset 0 -1px 0 rgba(255, 238, 186, 0.22);
+        }
+
+        .clock-assembly {
+            grid-area: clock;
+            justify-self: end;
+            align-self: end;
+            margin-right: clamp(6px, 0.9vw, 14px);
+            position: relative;
+            z-index: 26;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.12s ease;
+        }
+
+        .clock-assembly:hover .pragotron-clock-frame,
+        .clock-assembly:hover .pragotron-flip-clock {
+            filter: brightness(1.06);
+        }
+
+        .clock-assembly:active {
+            transform: scale(0.985);
+        }
+
+        /* Překlápěcí hodiny Pragotron IPJ 0612 (autentické hliníkové tělo, hluboké okénko se sklem a vyvážené bubny) */
+        .pragotron-flip-clock {
+            display: none;
+            position: relative;
+            width: var(--fc-w);
+            height: var(--fc-h);
+            background: linear-gradient(180deg, #d3d9dc 0%, #c1c8cc 16%, #aeb6bc 58%, #96a0a6 92%, #7c858b 100%);
+            border-left: max(5px, calc(var(--fc-w) * 0.026)) solid #181b1f;
+            border-right: max(5px, calc(var(--fc-w) * 0.026)) solid #181b1f;
+            border-top: 1.5px solid #e4e9ec;
+            border-bottom: 2.5px solid #262b30;
+            border-radius: 5px;
+            padding: calc(var(--fc-h) * 0.09) calc(var(--fc-w) * 0.028);
+            box-shadow:
+                0 12px 26px rgba(0, 0, 0, 0.54),
+                inset 0 1px 2px rgba(255, 255, 255, 0.55),
+                inset 0 -2px 3px rgba(0, 0, 0, 0.30);
+        }
+
+        .pragotron-flip-clock-window {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, #1d2126 0%, #2a2f35 45%, #23282d 100%);
+            border: 1.5px solid #131619;
+            border-radius: 2px;
+            box-shadow:
+                inset 0 4px 10px rgba(0, 0, 0, 0.72),
+                inset 0 -1px 2px rgba(255, 255, 255, 0.08);
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            column-gap: clamp(2px, calc(var(--fc-w) * 0.015), 5px);
+            padding: 0 clamp(4px, calc(var(--fc-w) * 0.022), 7px);
+        }
+
+        /* Vnitřní horní noční prosvícení komory a lamel klapacích hodin IPJ 0612 */
+        .pragotron-flip-clock-window::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 12;
+            opacity: 0;
+            background:
+                linear-gradient(180deg, rgba(255, 248, 224, 0.58) 0%, rgba(255, 238, 186, 0.22) 8%, transparent 24%),
+                radial-gradient(ellipse 88% 76% at 50% 0%, rgba(255, 242, 200, 0.34) 0%, rgba(255, 228, 162, 0.13) 48%, transparent 86%);
+            mix-blend-mode: screen;
+            transition: opacity 0.25s ease;
+        }
+
+        /* Jemný odlesk krycího skla přes celé okénko hodin */
+        .pragotron-flip-clock-window::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            background: linear-gradient(
+                130deg,
+                rgba(255, 255, 255, 0.11) 0%,
+                rgba(255, 255, 255, 0.03) 36%,
+                rgba(255, 255, 255, 0) 40%,
+                rgba(0, 0, 0, 0.10) 100%
+            );
+        }
+
+        .flip-clock-drums-pair {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(3px, calc(var(--fc-w) * 0.024), 7px);
+        }
+
+        .flip-clock-drum-wrap {
+            --fc-drum-h: calc(var(--fc-h) * 0.56);
+            width: calc(var(--fc-h) * 0.57);
+            height: var(--fc-drum-h);
+            flex-shrink: 0;
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+        }
+
+        .flip-clock-drum-wrap .sf-drum {
+            --flap-h: var(--fc-drum-h);
+            --flap-fs: calc(var(--fc-drum-h) * 0.88);
+            border-radius: 3px;
+            background: #101215;
+            border: 1px solid #090b0d;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.07),
+                0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .flip-clock-drum-wrap .sf-drum::after {
+            height: 1.5px;
+            background: rgba(0, 0, 0, 0.72);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .flip-clock-drum-wrap .sf-half-top {
+            background: linear-gradient(180deg, #272b30 0%, #1d2025 100%);
+        }
+
+        .flip-clock-drum-wrap .sf-half-bottom {
+            background: linear-gradient(180deg, #191c21 0%, #14171b 100%);
+        }
+
+        .flip-clock-drum-wrap .sf-text {
+            font-family: 'Barlow Condensed', 'Oswald', 'Arial Narrow', sans-serif;
+            font-weight: 600;
+            color: #edece4;
+            letter-spacing: 0.03em;
+            line-height: 1;
+            padding: 0 2px 0.04em 2px;
+            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.50);
+        }
+
+        .flip-clock-label-left,
+        .flip-clock-label-right {
+            align-self: end;
+            margin-bottom: max(3px, calc(var(--fc-h) * 0.065));
+            background: transparent;
+            color: rgba(214, 221, 228, 0.68);
+            font-weight: 600;
+            padding: 0;
+            line-height: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: clip;
+            max-width: 100%;
+            pointer-events: none;
+            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.65);
+        }
+
+        .flip-clock-label-left {
+            justify-self: start;
+            font-family: 'Barlow Condensed', monospace;
+            font-size: clamp(4.2px, calc(var(--fc-w) * 0.026), 6.6px);
+            letter-spacing: 0.04em;
+        }
+
+        .flip-clock-label-right {
+            justify-self: end;
+            font-family: 'Barlow Condensed', monospace;
+            font-size: clamp(4.2px, calc(var(--fc-w) * 0.026), 6.6px);
+            letter-spacing: 0.06em;
+        }
+
+        .clock-assembly.mode-flip .pragotron-clock-frame {
+            display: none;
+        }
+
+        .clock-assembly.mode-flip .pragotron-flip-clock {
+            display: block;
+        }
+
+        body.night-mode .pragotron-flip-clock {
+            background: linear-gradient(180deg, #98a2a8 0%, #808a90 22%, #677178 90%, #525b61 100%);
+            border-top-color: #aeb8be;
+            box-shadow:
+                0 14px 30px rgba(0, 0, 0, 0.78),
+                0 0 18px rgba(255, 226, 150, 0.14);
+        }
+
+        body.night-mode .pragotron-flip-clock-window {
+            box-shadow:
+                inset 0 2px 6px rgba(255, 240, 192, 0.24),
+                inset 0 5px 12px rgba(0, 0, 0, 0.62);
+        }
+
+        body.night-mode .pragotron-flip-clock-window::before {
+            opacity: 1;
+        }
+
+        body.night-mode .flip-clock-drum-wrap .sf-half-top {
+            background: linear-gradient(180deg, #32363b 0%, #22252a 100%);
+            box-shadow: inset 0 1px 3px rgba(255, 242, 198, 0.20);
+        }
+
+        body.night-mode .flip-clock-drum-wrap .sf-text {
+            color: #f7f4e8;
+            text-shadow: 0 0 6px rgba(255, 240, 192, 0.26), 0 1px 1px rgba(0, 0, 0, 0.55);
+        }
+
+        body.night-mode .flip-clock-label-left,
+        body.night-mode .flip-clock-label-right {
+            color: rgba(238, 234, 218, 0.80);
+        }
+
+        .diag-test-card {
+            background: rgba(13, 16, 20, 0.78);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            border-radius: 8px;
+            padding: 11px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .diag-test-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: #e2e8f0;
+        }
+        .diag-output {
+            max-height: 220px;
+            overflow-y: auto;
+            background: #0d1014;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.74rem;
+            line-height: 1.5;
+            color: #cbd5e1;
+            white-space: pre-wrap;
+            display: none;
+        }
+        .diag-output.open { display: block; }
+        .diag-ok { color: #6ee7b7; }
+        .diag-fail { color: #fca5a5; }
+        .diag-warn { color: #fcd34d; }
+        .diag-live-preview {
+            font-size: 0.79rem;
+            color: #93c5fd;
+            min-height: 1.2em;
+        }
+
+        /* Ručičkové hodiny zvětšené poměrně k ploše překlápěcích hodin IPJ 0612 */
+        .pragotron-clock-frame {
+            width: var(--ac-size);
+            height: var(--ac-size);
+            background: linear-gradient(135deg, #686f78 0%, #3d424a 32%, #7d8590 55%, #343940 85%, #555c65 100%);
+            border: 2px solid #191c20;
+            border-radius: 4px;
+            padding: clamp(4px, 0.5vw, 7px);
+            box-shadow:
+                0 12px 26px rgba(0, 0, 0, 0.52),
+                inset 0 1px 1px rgba(255, 255, 255, 0.35),
+                inset 0 -1px 2px rgba(0, 0, 0, 0.55);
+        }
+
+        .pragotron-clock-face {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 35% 28%, #f4f2eb 0%, #e4e1d8 75%, #d2cfc4 100%);
+            border: 1px solid #22262c;
+            border-radius: 2px;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.30);
+        }
+
+        .clock-bracket {
+            width: min(64%, 72px);
+            height: 9px;
+            background: linear-gradient(180deg, #3c414a 0%, #1c1f24 100%);
+            border-left: 2px solid #59606b;
+            border-right: 2px solid #59606b;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65);
+        }
+
+        .board-stage {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==========================================================================
+           5. ODJEZDOVÁ TABULE PRAGOTRON (JEDNOTNÝ RESPONZIVNÍ DOM + 3D BUBNY)
+           ========================================================================== */
+        .pragotron-outer-frame {
+            width: 100%;
+            max-width: 1280px;
+            background: linear-gradient(
+                135deg,
+                #6e757e 0%,
+                #4c525a 22%,
+                #848c96 48%,
+                #434850 76%,
+                #626972 100%
+            );
+            padding: clamp(6px, 1.1vw, 11px);
+            border-radius: 6px;
+            box-shadow:
+                0 24px 52px rgba(0, 0, 0, 0.72),
+                0 6px 14px rgba(0, 0, 0, 0.45),
+                inset 0 1px 1px rgba(255, 255, 255, 0.38),
+                inset 0 -2px 3px rgba(0, 0, 0, 0.58);
+            position: relative;
+        }
+
+        .pragotron-inner-panel {
+            background: linear-gradient(180deg, var(--panel-bg-top) 0%, var(--panel-bg-bottom) 100%);
+            border: 2px solid #121418;
+            border-radius: 2px;
+            box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.72);
+            padding: clamp(8px, 1.4vw, 12px) clamp(8px, 1.5vw, 14px) 18px clamp(8px, 1.5vw, 14px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .board-main-title {
+            text-align: center;
+            font-family: 'Barlow Condensed', 'Oswald', 'Arial Narrow', sans-serif;
+            font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            color: #f1f4f8;
+            line-height: 1;
+            margin-bottom: clamp(6px, 1vw, 10px);
+            user-select: none;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Hlavička 6 sloupců (Desktop / Tablet / Mobil na šířku >= 700px) */
+        .board-header-row {
+            display: grid;
+            grid-template-columns:
+                minmax(0, 2.35fr)
+                minmax(0, 1.85fr)
+                minmax(0, 0.88fr)
+                minmax(0, 1.25fr)
+                minmax(0, 0.95fr)
+                minmax(0, 0.68fr);
+            gap: clamp(3px, 0.6vw, 6px);
+            font-family: 'Barlow Condensed', 'Oswald', 'Arial Narrow', sans-serif;
+            font-size: clamp(0.64rem, 1.05vw, 0.82rem);
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            color: #d1d6de;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            padding: 0 2px;
+            user-select: none;
+        }
+
+        .board-header-row div {
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .board-rows {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(4px, 0.6vw, 6px);
+        }
+
+        /* Jednotný řádek – na desktopu 6 sloupců vedle sebe, na mobilu 2řádková karta */
+        .board-row {
+            display: grid;
+            grid-template-columns:
+                minmax(0, 2.35fr)
+                minmax(0, 1.85fr)
+                minmax(0, 0.88fr)
+                minmax(0, 1.25fr)
+                minmax(0, 0.95fr)
+                minmax(0, 0.68fr);
+            grid-template-areas: "dest via type time delay platform";
+            gap: clamp(3px, 0.6vw, 6px);
+            align-items: center;
+            width: 100%;
+        }
+
+        .cell-slot {
+            min-width: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slot-dest     { grid-area: dest; }
+        .slot-via      { grid-area: via; }
+        .slot-type     { grid-area: type; }
+        .slot-time     { grid-area: time; }
+        .slot-delay    { grid-area: delay; }
+        .slot-platform { grid-area: platform; }
+
+        .mobile-slot-label {
+            display: none;
+            font-family: 'Barlow Condensed', 'Oswald', sans-serif;
+            font-size: 0.64rem;
+            color: #9aa4b2;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 2px;
+            padding-left: 2px;
+            user-select: none;
+        }
+
+        /* Dělený čas [HH] [MM] – dva nezávislé bubny */
+        .time-pair {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 3px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        /* ==========================================================================
+           6. SKUTEČNÝ 4VRSTVÝ 3D SPLIT-FLAP BUBEN
+           ========================================================================== */
+        .sf-drum {
+            --flap-h: clamp(32px, 4.0vw, 44px);
+            --flap-fs: clamp(1.02rem, 1.88vw, 1.52rem);
+            position: relative;
+            width: 100%;
+            min-width: 0;
+            height: var(--flap-h);
+            border: 1px solid var(--flap-border);
+            border-radius: 2px;
+            background: #101215;
+            box-shadow:
+                inset 0 2px 4px rgba(0, 0, 0, 0.65),
+                0 1px 0 rgba(255, 255, 255, 0.06);
+            perspective: 420px;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        /* Jemná 1px dělicí linka uprostřed bubnu s nízkým krytím */
+        .sf-drum::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 1px;
+            background: rgba(0, 0, 0, 0.48);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Boční panty bubnu */
+        .sf-drum::before {
+            content: '';
+            position: absolute;
+            left: 1px;
+            right: 1px;
+            top: calc(50% - 2.5px);
+            height: 5px;
+            border-left: 1.5px solid rgba(0, 0, 0, 0.65);
+            border-right: 1.5px solid rgba(0, 0, 0, 0.65);
+            z-index: 11;
+            pointer-events: none;
+        }
+
+        /* Společné vlastnosti pro všechny 4 poloviny listu */
+        .sf-half {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 50%;
+            overflow: hidden;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .sf-half-top {
+            top: 0;
+            transform-origin: center bottom;
+            background: var(--flap-dark-top);
+        }
+
+        .sf-half-bottom {
+            bottom: 0;
+            transform-origin: center top;
+            background: var(--flap-dark-bottom);
+        }
+
+        /* Barevné varianty přímo na každé polovině listu (fungují i během 3D přetáčení) */
+        .sf-half-top.tone-red    { background: var(--flap-red-top); }
+        .sf-half-bottom.tone-red { background: var(--flap-red-bottom); }
+        .sf-half-top.tone-blue    { background: var(--flap-blue-top); }
+        .sf-half-bottom.tone-blue { background: var(--flap-blue-bottom); }
+
+        .sf-half.tone-delay .sf-text {
+            color: var(--flap-delay);
+        }
+
+        /* Vrstva textu o plné výšce bubnu, oříznutá na horní nebo dolní polovinu */
+        .sf-text {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: var(--flap-h);
+            display: flex;
+            align-items: center;
+            padding: 0 clamp(4px, 0.8vw, 8px);
+            color: var(--flap-text);
+            font-family: 'Barlow Condensed', 'Oswald', 'Arial Narrow', sans-serif;
+            font-weight: 600;
+            font-size: var(--flap-fs);
+            line-height: 1;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sf-half-top .sf-text {
+            top: 0;
+        }
+
+        .sf-half-bottom .sf-text {
+            top: calc(var(--flap-h) * -0.5);
+        }
+
+        .sf-align-center .sf-text {
+            justify-content: center;
+            padding: 0 2px;
+        }
+
+        .sf-align-right .sf-text {
+            justify-content: flex-end;
+            padding: 0 clamp(4px, 0.8vw, 8px);
+        }
+
+        /* Jednotná typografická účaří (baseline) u smíšených textů jako Os, Sp, Ex i HL. N. */
+        .sf-inline {
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1;
+        }
+
+        .text-sub {
+            font-size: 0.72em;
+            margin-left: 0.2em;
+            opacity: 0.96;
+            vertical-align: baseline;
+        }
+
+        .text-lower {
+            text-transform: none;
+            font-size: 1em;
+            vertical-align: baseline;
+        }
+
+        /* Z-indexy 4 vrstev */
+        .sf-static-top    { z-index: 1; }
+        .sf-static-bottom { z-index: 1; }
+        .sf-flip-top      { z-index: 3; display: none; will-change: transform, filter; }
+        .sf-flip-bottom   { z-index: 4; display: none; will-change: transform, filter; }
+
+        /* Logo PRAGOTRON v pravém dolním rohu rámu */
+        .pragotron-logo {
+            position: absolute;
+            right: 12px;
+            bottom: 1px;
+            background: #141619;
+            color: #e4e8ec;
+            font-family: 'Barlow Condensed', monospace;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            padding: 0 5px;
+            line-height: 11px;
+            border: 1px solid #6b7280;
+            text-transform: uppercase;
+            user-select: none;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Patička */
+        .app-footer {
+            width: 100%;
+            max-width: 1280px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: var(--ui-muted);
+            padding: 4px 4px 0 4px;
+        }
+
+        body.theme-wall .app-footer {
+            color: #362e18;
+            font-weight: 500;
+        }
+
+        /* Zářivková rampa připevněná na horní hraně rámu tabule (vystředěná, klikatelná) */
+        .fluorescent-hood {
+            position: absolute;
+            top: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(50%, 620px);
+            height: 13px;
+            background: linear-gradient(180deg, #565d68 0%, #242931 72%, #13161b 100%);
+            border: 1px solid #0a0c0e;
+            border-radius: 3px 3px 5px 5px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.62);
+            z-index: 25;
+            pointer-events: auto;
+            cursor: pointer;
+            opacity: 1;
+            transition: filter 0.2s ease, transform 0.12s ease;
+        }
+
+        .fluorescent-hood:hover {
+            filter: brightness(1.16);
+        }
+
+        .fluorescent-hood:active {
+            transform: translateX(-50%) scaleY(0.92);
+        }
+
+        .fluorescent-tube {
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            bottom: 1px;
+            height: 4px;
+            border-radius: 999px;
+            background: #2f333a;
+            box-shadow: none;
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        /* Vyvážený světelný kužel zářivky – osvítí horní část tabule bez vymytí kontrastu lamel */
+        .fluorescent-cone {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 66%;
+            pointer-events: none;
+            z-index: 22;
+            opacity: 0;
+            background:
+                radial-gradient(ellipse 44% 18% at 50% 0%, rgba(255, 246, 214, 0.24) 0%, rgba(255, 232, 168, 0.09) 56%, transparent 100%),
+                radial-gradient(ellipse 76% 82% at 50% 0%, rgba(255, 232, 168, 0.16) 0%, rgba(255, 218, 136, 0.06) 46%, transparent 82%);
+            mix-blend-mode: screen;
+            transition: opacity 0.25s ease;
+        }
+
+        
+        /* ==========================================================================
+           7. RESPONZIVNÍ BREAKPOINTY (PC / TABLET / MOBIL NA VÝŠKU I NA ŠÍŘKU)
+           ========================================================================== */
+
+        /* Středně široké obrazovky / tablet na výšku (721px–960px) */
+        @media (max-width: 960px) and (min-width: 721px) {
+            .scene-top-strip {
+                --ac-size: clamp(92px, 11.8vw, 118px);
+                --fc-w: clamp(154px, 18.2vw, 196px);
+            }
+            .sz-station-sign {
+                --sign-fs: clamp(1.55rem, 3.0vw, 2.3rem);
+            }
+            .fluorescent-hood {
+                width: min(44%, 360px);
+            }
+        }
+
+        /* Mobil na výšku a úzká okna (<= 720px):
+           velká vystředěná cedule přes celou šířku nahoře, hodiny na pravém horním rohu tabule na patce */
+        @media (max-width: 720px) {
+            body {
+                padding: max(6px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+            }
+
+            .app-shell {
+                gap: 7px;
+            }
+
+            .top-bar {
+                padding: 6px 8px;
+                gap: 5px;
+            }
+
+            .top-bar-actions {
+                gap: 4px;
+            }
+
+            .top-bar .btn {
+                padding: 5px 8px;
+                font-size: 0.74rem;
+                min-height: 30px;
+                gap: 4px;
+            }
+
+            .mode-switch button {
+                padding: 4px 8px;
+                font-size: 0.74rem;
+                min-height: 26px;
+            }
+
+            .advanced-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .scene-top-strip {
+                --ac-size: 82px;
+                --fc-w: 154px;
+                --fc-h: calc(var(--fc-w) * 0.355);
+                grid-template-columns: 1fr auto;
+                grid-template-areas:
+                    "sign sign"
+                    "spacer clock";
+                row-gap: 7px;
+            }
+
+            .sz-station-sign {
+                --sign-fs: clamp(1.38rem, 5.8vw, 2.0rem);
+                margin-bottom: 0;
+            }
+
+            .clock-assembly {
+                margin-right: 4px;
+                margin-bottom: 0;
+            }
+
+            /* Patka hodin udrží tělo hodin čistě NAD zářivkovou rampou -> nulový překryv */
+            .clock-bracket {
+                display: block;
+                width: min(56%, 56px);
+                height: 8px;
+            }
+
+            .fluorescent-hood {
+                width: min(44%, 180px);
+                height: 9px;
+                top: -3px;
+            }
+
+            .pragotron-outer-frame {
+                padding: 5px;
+            }
+
+            .pragotron-inner-panel {
+                padding: 8px 6px 14px 6px;
+            }
+
+            .board-main-title {
+                font-size: 1.85rem;
+                margin-bottom: 6px;
+            }
+
+            .board-header-row {
+                display: none;
+            }
+
+            .board-rows {
+                gap: 6px;
+            }
+
+            /* Přeskupení TÉHOŽ živého řádku do 2řádkové Pragotron karty s větší čitelností */
+            .board-row {
+                background: rgba(14, 16, 20, 0.56);
+                border: 1px solid #12151a;
+                border-radius: 4px;
+                padding: 6px;
+                grid-template-columns: minmax(0, 1.95fr) minmax(0, 0.72fr) minmax(0, 1.08fr);
+                grid-template-areas:
+                    "dest type time"
+                    "via delay platform";
+                gap: 5px;
+                align-items: end;
+                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+            }
+
+            .mobile-slot-label {
+                display: block;
+            }
+
+            .sf-drum {
+                --flap-h: 35px;
+                --flap-fs: 1.15rem;
+            }
+
+            .countdown-label {
+                display: none;
+            }
+        }
+
+        /* Tablet na výšku nebo mobil na výšku v režimu „Stránky pro počítač“ (využití velké výšky) */
+        @media (orientation: portrait) and (min-width: 721px) {
+            body.clean-mode {
+                padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)) 10px;
+            }
+
+            .pragotron-assembly,
+            .pragotron-outer-frame {
+                max-width: 100%;
+            }
+
+            .sz-station-sign {
+                --sign-fs: clamp(1.85rem, 3.8vw, 2.75rem);
+                margin-bottom: 14px;
+            }
+
+            .pragotron-outer-frame {
+                padding: 10px;
+            }
+
+            .pragotron-inner-panel {
+                padding: 14px 12px 22px 12px;
+            }
+
+            .board-main-title {
+                font-size: clamp(2.1rem, 4.4vw, 3.1rem);
+                margin-bottom: 12px;
+            }
+
+            .board-header-row {
+                font-size: clamp(0.82rem, 1.55vw, 1.05rem);
+                margin-bottom: 10px;
+            }
+
+            .board-rows {
+                gap: clamp(6px, 0.9dvh, 11px);
+            }
+
+            .sf-drum {
+                --flap-h: clamp(40px, 4.8dvh, 62px);
+                --flap-fs: clamp(1.25rem, 2.35vw, 1.85rem);
+            }
+        }
+
+        /* Běžné notebooky a nižší desktopy (šířka >= 721px, výška 621–860px) – maximalizace využití plochy */
+        @media (max-height: 860px) and (min-height: 621px) and (min-width: 721px) and (orientation: landscape) {
+            body {
+                padding-top: 6px;
+                padding-bottom: 8px;
+            }
+            .scene-top-strip {
+                --ac-size: clamp(92px, min(10.6vw, 15.2dvh), 126px);
+                --fc-w: clamp(164px, min(16.8vw, 27dvh), 208px);
+            }
+            .clock-bracket {
+                height: 7px;
+            }
+            .sz-station-sign {
+                --sign-fs: clamp(1.55rem, 2.8vw, 2.35rem);
+                margin-bottom: 10px;
+            }
+            body.clean-mode .sz-station-sign {
+                --sign-fs: clamp(1.85rem, 3.2vw, 2.75rem);
+            }
+            .board-main-title {
+                font-size: clamp(1.45rem, 2.4vw, 2.0rem);
+                margin-bottom: 5px;
+            }
+            .pragotron-outer-frame {
+                --ui-overhead: 300px;
+            }
+            body.clean-mode .pragotron-outer-frame {
+                --ui-overhead: 224px;
+            }
+            .sf-drum {
+                --flap-h: clamp(29px, calc((100dvh - var(--ui-overhead)) / 10.6), 41px);
+                --flap-fs: clamp(0.98rem, 1.65vw, 1.38rem);
+            }
+        }
+
+        /* Široký mobil na šířku (šířka >= 721px, nízká výška <= 620px) – 1 pruh nahoře + všech 10 řádků na 1 obrazovku */
+        @media (orientation: landscape) and (max-height: 620px) and (min-width: 721px) {
+            body,
+            body.clean-mode {
+                justify-content: flex-start;
+                padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+            }
+
+            .app-shell,
+            .pragotron-assembly,
+            .pragotron-outer-frame {
+                max-width: 100%;
+            }
+
+            .app-shell {
+                gap: 4px;
+            }
+
+            .station-scene {
+                margin-top: 0;
+            }
+
+            .scene-top-strip {
+                --ac-size: 64px;
+                --fc-w: 146px;
+                --fc-h: calc(var(--fc-w) * 0.355);
+                --clock-reserve: calc(var(--ac-size) + 10px);
+                grid-template-columns: minmax(var(--clock-reserve), 1fr) minmax(0, auto) minmax(var(--clock-reserve), 1fr);
+                grid-template-areas: "spacer sign clock";
+                align-items: end;
+                column-gap: 6px;
+            }
+
+            .scene-top-strip.clock-mode-flip {
+                --clock-reserve: calc(var(--fc-w) + 10px);
+            }
+
+            .sz-station-sign {
+                --sign-fs: clamp(1.12rem, 2.5vw, 1.58rem);
+                margin-bottom: 7px;
+            }
+
+            .clock-assembly {
+                margin-right: 6px;
+                margin-bottom: 0;
+            }
+
+            .clock-bracket {
+                display: block;
+                height: 6px;
+                width: min(56%, 50px);
+            }
+
+            .pragotron-outer-frame {
+                padding: 5px;
+            }
+
+            .pragotron-inner-panel {
+                padding: 6px 8px 12px 8px;
+            }
+
+            .fluorescent-hood {
+                width: min(44%, 320px);
+                height: 9px;
+                top: -3px;
+            }
+
+            .board-main-title {
+                font-size: clamp(1.1rem, 2.3vw, 1.55rem);
+                margin-bottom: 3px;
+            }
+
+            .board-header-row {
+                font-size: clamp(0.58rem, 0.95vw, 0.74rem);
+                margin-bottom: 3px;
+            }
+
+            .board-rows {
+                gap: 2.5px;
+            }
+
+            /* Dynamická výška bubnů tak, aby všech 10 řádků spolehlivě vešlo na výšku displeje */
+            .sf-drum {
+                --flap-h: clamp(20px, calc((100dvh - 122px) / 11.4), 34px);
+                --flap-fs: clamp(0.84rem, min(1.75vw, 3.6dvh), 1.32rem);
+            }
+
+            .exit-clean-btn {
+                padding: 4px 10px;
+                font-size: 0.7rem;
+            }
+        }
+
+        /* Úzké okno na šířku (<= 720px × <= 620px): cedule zůstává v plné šířce nad hodinami (nikdy se neořízne "...") */
+        @media (orientation: landscape) and (max-height: 620px) and (max-width: 720px) {
+            body,
+            body.clean-mode {
+                justify-content: flex-start;
+                padding: 4px 6px;
+            }
+            .scene-top-strip {
+                --ac-size: 62px;
+                --fc-w: 146px;
+                row-gap: 5px;
+            }
+            .sz-station-sign {
+                --sign-fs: clamp(1.18rem, 3.6vw, 1.65rem);
+            }
+            .clock-bracket {
+                height: 6px;
+            }
+            .board-main-title {
+                font-size: 1.35rem;
+                margin-bottom: 4px;
+            }
+        }
+
+        /* Přepínač Odjezdy / Příjezdy */
+        .mode-switch {
+            display: inline-flex;
+            background: #171a20;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 7px;
+            padding: 2px;
+            gap: 2px;
+        }
+
+        .mode-switch button {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: #9aa4b2;
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.16s ease, color 0.16s ease;
+            min-height: 28px;
+        }
+
+        .mode-switch button:hover {
+            color: #f1f5f9;
+        }
+
+        .mode-switch button.active {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        /* Klikatelný řádek pro detail spoje */
+        .board-row.has-train {
+            cursor: pointer;
+            border-radius: 3px;
+            transition: background 0.15s ease;
+        }
+
+        .board-row.has-train:hover {
+            background: rgba(255, 255, 255, 0.045);
+        }
+
+        /* Modální karta detailu spoje */
+        .train-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(8, 10, 14, 0.74);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .train-modal-backdrop.open {
+            display: flex;
+        }
+
+        .train-modal {
+            width: 100%;
+            max-width: 480px;
+            background: #1a1e24;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 10px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+            overflow: hidden;
+            color: #e8ecf1;
+            animation: modalPop 0.16s ease-out;
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: translateY(8px) scale(0.98); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .train-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 16px;
+            background: #12151a;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        }
+
+        .train-modal-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .train-badge {
+            font-family: 'Barlow Condensed', 'Oswald', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 4px;
+            background: #272c35;
+            color: #ffffff;
+            letter-spacing: 0.04em;
+        }
+
+        .train-badge.is-red  { background: #b32622; }
+        .train-badge.is-blue { background: #22568c; }
+
+        .train-line-pill {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #cbd5e1;
+        }
+
+        .train-operator {
+            font-size: 0.78rem;
+            color: #9aa4b2;
+            font-weight: 600;
+        }
+
+        .modal-close-btn {
+            appearance: none;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #cbd5e1;
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .modal-close-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+        }
+
+        .train-modal-body {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .modal-route-dest {
+            font-family: 'Barlow Condensed', 'Oswald', sans-serif;
+            font-size: 1.55rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+
+        .modal-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .modal-meta-box {
+            background: #12151a;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 8px 10px;
+        }
+
+        .modal-meta-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #9aa4b2;
+            margin-bottom: 3px;
+        }
+
+        .modal-meta-val {
+            font-family: 'Barlow Condensed', 'Oswald', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .modal-meta-val.is-delay {
+            color: #ffb300;
+        }
+
+        .modal-section-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #9aa4b2;
+            margin-bottom: 4px;
+        }
+
+        .modal-via-list {
+            font-size: 0.88rem;
+            line-height: 1.45;
+            color: #dbe4ef;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 6px;
+            padding: 9px 11px;
+        }
+
+        .modal-note-box {
+            font-size: 0.82rem;
+            line-height: 1.42;
+            color: #fde68a;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: 6px;
+            padding: 9px 11px;
+        }
+
+        /* ==========================================================================
+           8. FÁZE 3: NOČNÍ REŽIM SE ZÁŘIVKOU + KIOSK REŽIM
+           ========================================================================== */
+        body.night-mode {
+            background:
+                radial-gradient(ellipse 68% 54% at 50% 24%, rgba(255, 224, 158, 0.14) 0%, rgba(28, 26, 22, 0.4) 55%, #07080b 100%),
+                #07080b;
+        }
+
+        body.theme-wall.night-mode {
+            background:
+                radial-gradient(ellipse 56% 48% at 50% 28%, rgba(255, 228, 156, 0.34) 0%, rgba(128, 102, 48, 0.28) 46%, rgba(30, 25, 16, 0.88) 84%, #13100a 100%),
+                linear-gradient(180deg, #4b3e1f 0%, #2c2413 58%, #18130a 100%);
+        }
+
+        body.theme-wall.night-mode .app-footer {
+            color: #b7a982;
+        }
+
+        body.night-mode .fluorescent-hood {
+            opacity: 1;
+        }
+
+        body.night-mode .fluorescent-tube {
+            background: #fffbe6;
+            box-shadow:
+                0 0 5px 1px rgba(255, 248, 218, 0.95),
+                0 3px 16px 3px rgba(255, 226, 150, 0.52),
+                0 8px 26px 5px rgba(255, 214, 122, 0.24);
+        }
+
+        body.night-mode .fluorescent-cone {
+            opacity: 1;
+        }
+
+        body.night-mode .board-main-title {
+            color: #f8f6ee;
+            text-shadow: 0 0 10px rgba(255, 236, 176, 0.24), 0 2px 4px rgba(0, 0, 0, 0.72);
+        }
+
+        /* Teplý odlesk zářivky na ciferníku hodin Pragotron, ceduli a rámu v noci */
+        body.night-mode .pragotron-clock-face {
+            background: radial-gradient(circle at 50% 92%, #fff3cf 0%, #dcd4be 52%, #9a9483 100%);
+            box-shadow: inset 0 2px 9px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 226, 150, 0.16);
+        }
+
+        body.night-mode .pragotron-outer-frame {
+            box-shadow:
+                0 28px 65px rgba(0, 0, 0, 0.88),
+                0 -8px 26px rgba(255, 226, 148, 0.18),
+                inset 0 1px 1px rgba(255, 242, 200, 0.36),
+                inset 0 -2px 3px rgba(0, 0, 0, 0.65);
+        }
+
+        /* 2× zablikání starého startéru při rozsvícení zářivky */
+        @keyframes fluorescentIgnite {
+            0%   { opacity: 0.08; }
+            11%  { opacity: 0.92; }
+            18%  { opacity: 0.10; }
+            36%  { opacity: 0.10; }
+            45%  { opacity: 0.98; }
+            53%  { opacity: 0.14; }
+            62%  { opacity: 0.78; }
+            68%  { opacity: 0.35; }
+            78%  { opacity: 1.00; }
+            100% { opacity: 1.00; }
+        }
+
+        body.night-mode.night-igniting .fluorescent-tube,
+        body.night-mode.night-igniting .fluorescent-cone,
+        body.night-mode.night-igniting .pragotron-flip-clock-window::before {
+            animation: fluorescentIgnite 1.05s linear forwards;
+        }
+
+        /* Velmi jemné stárnutí zářivky v režimu Patina (občasné nepatrné mihnutí) */
+        @keyframes patinaLampHum {
+            0%, 96%, 100% { opacity: 1; }
+            97% { opacity: 0.84; }
+            98% { opacity: 0.98; }
+            99% { opacity: 0.89; }
+        }
+
+        body.night-mode.patina-on:not(.night-igniting) .fluorescent-cone {
+            animation: patinaLampHum 14s infinite;
+        }
+
+        .wakelock-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #6ee7b7;
+            box-shadow: 0 0 6px #6ee7b7;
+        }
+
+        /* Klikatelný nadpis ODJEZD / PŘÍJEZD pro přepínání režimu (zejména v Kiosk režimu) */
+        .board-main-title {
+            cursor: pointer;
+            transition: color 0.18s ease, text-shadow 0.18s ease, transform 0.1s ease;
+        }
+
+        .board-main-title:hover {
+            color: #ffffff;
+            text-shadow: 0 0 14px rgba(255, 240, 200, 0.45), 0 2px 4px rgba(0, 0, 0, 0.6);
+        }
+
+        .board-main-title:active {
+            transform: scale(0.985);
+        }
+
+
+
+        /* ==========================================================================
+           9. FÁZE 4 & HIS (STYL VÁCLAVA KNOPA): GONG, HLÁŠENÍ A VLASTNÍ ŘÁDEK
+           ========================================================================== */
+        .his-settings-card {
+            background: rgba(13, 16, 20, 0.76);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: 8px;
+            padding: 11px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .his-settings-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: #e2e8f0;
+        }
+
+        .his-badge {
+            font-size: 0.72rem;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.16);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            font-weight: 600;
+        }
+
+        .his-options-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 16px;
+        }
+
+        .his-density-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .his-density-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .his-actions-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .btn-sm {
+            padding: 5px 9px;
+            font-size: 0.74rem;
+            min-height: 30px;
+        }
+
+        .custom-row-grid {
+            display: grid;
+            grid-template-columns: 2fr 1.6fr 0.85fr 0.95fr 0.8fr 0.7fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .custom-row-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .modal-footer-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding-top: 4px;
+        }
+
+        @media (max-width: 699px) {
+            .custom-row-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
