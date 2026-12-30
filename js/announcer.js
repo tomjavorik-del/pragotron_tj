@@ -602,6 +602,7 @@ const HisRailwayAnnouncer = (() => {
 
     // Rozšířený slovník častých i nejednoznačných zkratek stanic SŽ
     const EXACT_STATION_EXPANSIONS = {
+        'trebechovice p o': 'Třebechovice pod Orebem',
         'st mesto u uh h': 'Staré Město u Uherského Hradiště',
         'st mesto u uh hr': 'Staré Město u Uherského Hradiště',
         'st mesto u uh hrad': 'Staré Město u Uherského Hradiště',

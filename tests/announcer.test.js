@@ -76,3 +76,8 @@ test('dopravce RJ ÚK se vyslovuje jako Regiojet uu ká', () => {
     assert.strictEqual(his.resolveCarrier('RJ UK'), 'regyjo džet uu ká');
     assert.strictEqual(his.resolveCarrier('RJ'), 'regyjo džet');
 });
+
+test('zkratka Třebechovice p.O. se rozepíše na Třebechovice pod Orebem', () => {
+    assert.strictEqual(his.expandStationText('Třebechovice p.O'), 'Třebechovice pod Orebem');
+    assert.strictEqual(his.expandStationText('Třebechovice p. O.'), 'Třebechovice pod Orebem');
+});
