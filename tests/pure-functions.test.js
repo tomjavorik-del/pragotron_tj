@@ -5,7 +5,7 @@ const { appSource: src } = require('./app-source');
 
 // Vytáhne top-level funkci z inline skriptu podle názvu (konec = řádek s `        }`).
 function extract(name) {
-    const m = new RegExp(`^function ${name}\\b[\\s\\S]*?^\\}`, 'm').exec(src);
+    const m = new RegExp(`^(?:async )?function ${name}\\b[\\s\\S]*?^\\}`, 'm').exec(src);
     assert.ok(m, `funkce ${name} nenalezena`);
     return m[0];
 }
@@ -35,4 +35,36 @@ test('computeDepartureTimestamp: zpoždění se přičte v minutách', () => {
 
 test('computeDepartureTimestamp: neplatný vstup vrací 0', () => {
     assert.strictEqual(ctx.computeDepartureTimestamp('xx', '10'), 0);
+});
+
+test('fetchViaProxies: při selhání hlavní proxy použije záložní', async () => {
+    const calls = [];
+    const c = vm.createContext({
+        FALLBACK_PROXY_URLS: ['https://zaloha.example/raw?url='],
+        getActiveProxyUrl: () => 'https://hlavni.example/?url=',
+        sanitizeProxyUrl: (v) => String(v || '').trim(),
+        fetchWithSignal: async (url) => {
+            calls.push(url);
+            if (url.startsWith('https://hlavni')) throw new Error('HTTP 502');
+            return '<table></table>';
+        }
+    });
+    vm.runInContext(extract('fetchViaProxies'), c);
+    const html = await c.fetchViaProxies('https://sz.example/a?b=1', 1000, null);
+    assert.strictEqual(html, '<table></table>');
+    assert.strictEqual(calls.length, 2);
+    assert.ok(calls[1].startsWith('https://zaloha.example/raw?url=https%3A%2F%2Fsz.example'));
+});
+
+test('fetchViaProxies: AbortError se nezkouší přes zálohu', async () => {
+    let n = 0;
+    const c = vm.createContext({
+        FALLBACK_PROXY_URLS: ['https://zaloha.example/?url='],
+        getActiveProxyUrl: () => 'https://hlavni.example/?url=',
+        sanitizeProxyUrl: (v) => v,
+        fetchWithSignal: async () => { n++; const e = new Error('x'); e.name = 'AbortError'; throw e; }
+    });
+    vm.runInContext(extract('fetchViaProxies'), c);
+    await assert.rejects(() => c.fetchViaProxies('https://sz.example/', 1000, null), { name: 'AbortError' });
+    assert.strictEqual(n, 1);
 });
