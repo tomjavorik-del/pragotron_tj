@@ -1,15 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { appSource, pageHtml } = require('./app-source');
+const { appSource, pageWithInlineScript } = require('./app-source');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 // Celá stránka se spustí v jsdom; háček (jen v testu) zpřístupní HisRailwayAnnouncer z privátní IIFE.
 const marker = "window.addEventListener('DOMContentLoaded'";
 assert.ok(appSource.includes(marker), 'marker DOMContentLoaded nenalezen');
-const hooked = appSource.replace(marker, `window.__his = HisRailwayAnnouncer;\n        ${marker}`);
-const scriptTag = '<script src="js/app.js"></script>';
-assert.ok(pageHtml.includes(scriptTag), 'script tag nenalezen');
-const html = pageHtml.replace(scriptTag, () => `<script>${hooked}</script>`);
+const html = pageWithInlineScript(src => src.replace(marker, `window.__his = HisRailwayAnnouncer;\n${marker}`));
 
 const virtualConsole = new VirtualConsole();
 const dom = new JSDOM(html, {

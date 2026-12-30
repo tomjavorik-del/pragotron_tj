@@ -5,7 +5,7 @@ const { appSource: src } = require('./app-source');
 
 // Vytáhne top-level funkci z inline skriptu podle názvu (konec = řádek s `        }`).
 function extract(name) {
-    const m = new RegExp(`^ {8}function ${name}\\b[\\s\\S]*?^ {8}\\}`, 'm').exec(src);
+    const m = new RegExp(`^function ${name}\\b[\\s\\S]*?^\\}`, 'm').exec(src);
     assert.ok(m, `funkce ${name} nenalezena`);
     return m[0];
 }

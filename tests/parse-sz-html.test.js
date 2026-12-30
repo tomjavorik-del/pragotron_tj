@@ -8,7 +8,7 @@ const { JSDOM } = require('jsdom');
 const { appSource: src } = require('./app-source');
 
 function extract(name) {
-    const m = new RegExp(`^ {8}function ${name}\\b[\\s\\S]*?^ {8}\\}`, 'm').exec(src);
+    const m = new RegExp(`^function ${name}\\b[\\s\\S]*?^\\}`, 'm').exec(src);
     assert.ok(m, `funkce ${name} nenalezena`);
     return m[0];
 }
