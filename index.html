@@ -2627,6 +2627,8 @@
             kioskMode: false,
             wakeLockSentinel: null,
             countdown: REFRESH_INTERVAL_SEC,
+            nextRefreshAt: Date.now() + REFRESH_INTERVAL_SEC * 1000,
+            failStreak: 0,
             activeController: null,
             suggestTimer: null,
             szMemory: [],
@@ -6707,6 +6709,16 @@
                 `Poslední živá data: ${new Date(updatedAt).toLocaleString('cs-CZ')} (zastaralá)`;
         }
 
+        // Odpočet se počítá z časové značky (odolné vůči pozastaveným časovačům);
+        // po chybách se interval exponenciálně prodlužuje (max. 10 min).
+        function scheduleNextRefresh() {
+            const sec = Math.min(REFRESH_INTERVAL_SEC * 2 ** Math.min(state.failStreak, 4), 600);
+            state.nextRefreshAt = Date.now() + sec * 1000;
+            state.countdown = sec;
+            const el = document.getElementById('countdownText');
+            if (el) el.textContent = String(sec);
+        }
+
         async function loadDepartures(isBackground = false) {
             if (state.activeController) {
                 state.activeController.abort();
@@ -6792,6 +6804,8 @@
                 markUpdated();
             } catch (err) {
                 if (err.name === 'AbortError') return;
+                state.failStreak++;
+                scheduleNextRefresh();
                 if (!isLiveBoardForStation(key, query, mode) && key) {
                     restoreCachedLiveBoard(key, mode);
                 }
@@ -6815,15 +6829,13 @@
                         `Pro stanici „${query}“ nejsou k dispozici uložené živé spoje. Chyba zdroje: ${err.message}`,
                         true
                     );
-                    state.countdown = REFRESH_INTERVAL_SEC;
-                    document.getElementById('countdownText').textContent = String(state.countdown);
                 }
             }
         }
 
         function markUpdated() {
-            state.countdown = REFRESH_INTERVAL_SEC;
-            document.getElementById('countdownText').textContent = String(state.countdown);
+            state.failStreak = 0;
+            scheduleNextRefresh();
             const now = new Date();
             document.getElementById('lastUpdatedText').textContent =
                 `Poslední aktualizace: ${now.toLocaleTimeString('cs-CZ')}`;
@@ -7348,8 +7360,11 @@
             });
 
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible' && state.kioskMode) {
-                    requestWakeLock();
+                if (document.visibilityState !== 'visible') return;
+                if (state.kioskMode) requestWakeLock();
+                if (Date.now() >= state.nextRefreshAt) {
+                    scheduleNextRefresh();
+                    loadDepartures(true);
                 }
             });
             const setBoardMode = (mode) => {
@@ -7891,9 +7906,9 @@
                 if (state.countdown % 10 === 0 && !state.liveBoardStale) {
                     HisRailwayAnnouncer.evaluateBoardTriggers(state.departuresQueue, state.boardMode === 'arr', true);
                 }
-                state.countdown--;
+                state.countdown = Math.max(0, Math.ceil((state.nextRefreshAt - Date.now()) / 1000));
                 if (state.countdown <= 0) {
-                    state.countdown = REFRESH_INTERVAL_SEC;
+                    scheduleNextRefresh();
                     loadDepartures(true);
                 }
                 document.getElementById('countdownText').textContent = String(state.countdown);

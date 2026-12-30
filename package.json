@@ -1,0 +1,10 @@
+{
+  "name": "pragotron-tj",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}
