@@ -28,6 +28,27 @@ async function fetchWithSignal(url, timeoutMs, signal, asJson = true, fetchOpts 
     }
 }
 
+// Stáhne cílovou URL přes aktivní proxy a při selhání přes záložní proxy.
+// Přerušení uživatelem (AbortError) se nezkouší znovu.
+async function fetchViaProxies(targetUrl, timeoutMs, signal, fetchOpts = {}) {
+    const primary = getActiveProxyUrl();
+    const bases = [primary, ...FALLBACK_PROXY_URLS.map(sanitizeProxyUrl)].filter((b, i, arr) => b && arr.indexOf(b) === i);
+    if (bases.length === 0) throw new Error('Není nastavena CORS proxy.');
+    let lastErr;
+    for (const base of bases) {
+        const sep = base.includes('?') ? '' : '?url=';
+        try {
+            const html = await fetchWithSignal(`${base}${sep}${encodeURIComponent(targetUrl)}`, timeoutMs, signal, false, fetchOpts);
+            if (!/<(table|form)\b/i.test(html)) throw new Error('Proxy vrátila neplatnou odpověď.');
+            return html;
+        } catch (err) {
+            if (err && err.name === 'AbortError') throw err;
+            lastErr = err;
+        }
+    }
+    throw lastErr;
+}
+
 let pendingDictsPromise = null;
 
 function updateDictBadgeUI() {
@@ -139,8 +160,7 @@ async function loadSzStationList(signal) {
 
     try {
         const targetUrl = 'https://provoz.spravazeleznic.cz/tabule/Pages/StationList.aspx';
-        const sep = proxyBase.includes('?') ? '' : '?url=';
-        const html = await fetchWithSignal(`${proxyBase}${sep}${encodeURIComponent(targetUrl)}`, 20000, signal, false);
+        const html = await fetchViaProxies(targetUrl, 20000, signal);
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const links = Array.from(doc.querySelectorAll('a[href*="Key="]'));
         const items = [];
@@ -211,10 +231,7 @@ async function fetchFromSZ(szKey, signal) {
     }
     const arrParam = state.boardMode === 'arr' ? '&Arr=1' : '';
     const targetUrl = `https://provoz.spravazeleznic.cz/tabule/Pages/StationTable.aspx?Key=${encodeURIComponent(szKey)}${arrParam}`;
-    const sep = proxyBase.includes('?') ? '' : '?url=';
-    const fetchUrl = `${proxyBase}${sep}${encodeURIComponent(targetUrl)}`;
-
-    const html = await fetchWithSignal(fetchUrl, 15000, signal, false, { cache: 'no-store' });
+    const html = await fetchViaProxies(targetUrl, 15000, signal, { cache: 'no-store' });
     return parseSzHtml(html, szKey, state.boardMode);
 }
 

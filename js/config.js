@@ -2,6 +2,8 @@
 
 // === SEM DOPLŇTE ADRESU SVÉ CORS PROXY ===
 const DEFAULT_PROXY_URL = "https://sz-proxy.tomjavorik.workers.dev/?url=";
+// Záložní veřejné proxy pro stahování HTML ze SŽ (použijí se, když hlavní proxy selže).
+const FALLBACK_PROXY_URLS = ["https://api.allorigins.win/raw?url="];
 
 /* ============================================================================
    1. KONSTANTY, SLOVNÍKY BUBNŮ A STAV APLIKACE
