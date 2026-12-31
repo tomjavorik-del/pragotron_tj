@@ -2406,6 +2406,25 @@ const HisRailwayAnnouncer = (() => {
         }
     }
 
+    // Safari/iOS/Android povolí řeč až po gestu uživatele; tichá fráze odemkne syntezátor pro pozdější automatická hlášení
+    let speechPrimed = false;
+    function primeSpeech() {
+        if (speechPrimed || !('speechSynthesis' in window)) return;
+        speechPrimed = true;
+        try {
+            const u = new SpeechSynthesisUtterance(' ');
+            u.volume = 0;
+            window.speechSynthesis.speak(u);
+            refreshVoices();
+        } catch {}
+    }
+
+    // Musí být volána synchronně z handleru gesta, proto se řeč odemyká před jakýmkoli await
+    function unlockAudio() {
+        primeSpeech();
+        return HisAudioBus.unlockBus();
+    }
+
     function getVoiceLabel() {
         const { voice, isMale } = selectVoice('cs-CZ');
         if (!voice) return 'Hlas: výchozí systémový';
@@ -2450,7 +2469,7 @@ const HisRailwayAnnouncer = (() => {
             };
         },
         buildAnnouncementText: (train, phase = 'boarding_call') => buildHisAnnouncement(train, phase, { foreignNative: state.hisForeignNative, isArrival: state.boardMode === 'arr' }).chunks.map(c => c.text).join(' | '),
-        unlockAudio: HisAudioBus.unlockBus,
+        unlockAudio,
         isAudioRunning: HisAudioBus.isRunning,
         playJingle: HisAudioBus.playJingle
     };
