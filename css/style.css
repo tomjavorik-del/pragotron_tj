@@ -703,8 +703,8 @@
         body.night-mode .sz-station-sign {
             background: linear-gradient(180deg, #00346e 0%, #002652 86%, #0b335c 100%);
             box-shadow:
-                0 8px 24px rgba(0, 0, 0, 0.78),
-                0 4px 18px rgba(255, 228, 154, 0.16),
+                0 0 0 1px rgba(0, 0, 0, 0.55),
+                0 0 16px rgba(255, 228, 154, 0.14),
                 inset 0 -1px 0 rgba(255, 238, 186, 0.22);
         }
 
@@ -893,7 +893,7 @@
             background: linear-gradient(180deg, #98a2a8 0%, #808a90 22%, #677178 90%, #525b61 100%);
             border-top-color: #aeb8be;
             box-shadow:
-                0 14px 30px rgba(0, 0, 0, 0.78),
+                0 0 0 1px rgba(0, 0, 0, 0.55),
                 0 0 18px rgba(255, 226, 150, 0.14);
         }
 
@@ -1955,8 +1955,10 @@
             color: #b7a982;
         }
 
+        /* Zářivka je zdroj světla: v noci nesmí být zastíněna stínem cedule ani hodin nad ní */
         body.night-mode .fluorescent-hood {
             opacity: 1;
+            z-index: 60;
         }
 
         body.night-mode .fluorescent-tube {
