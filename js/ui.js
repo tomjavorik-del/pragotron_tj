@@ -234,7 +234,7 @@ function initEventListeners() {
         });
     }
 
-    const gestureEvents = ['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown'];
+    const gestureEvents = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'];
     const unlockBothAudioEngines = async () => {
         if (!state.soundEnabled) return;
         const [r1, r2] = await Promise.all([
