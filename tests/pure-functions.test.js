@@ -129,3 +129,20 @@ test('formatDeployedAt: neplatná hodnota (např. nevyplněná šablona) neshod�
     assert.match(ctx.formatDeployedAt('{{ site.time }}'), /není k dispozici/);
     assert.match(ctx.formatDeployedAt(undefined), /není k dispozici/);
 });
+
+test('showDeployedAt: aktualizuje patičkový prvek appDeployText', async () => {
+    const el = { textContent: 'Nasazeno: --' };
+    const c = vm.createContext({
+        document: {
+            getElementById: (id) => id === 'appDeployText' ? el : null
+        },
+        fetch: async () => ({
+            ok: true,
+            json: async () => ({ deployedAt: new Date(2027, 0, 1, 7, 38).toISOString() })
+        }),
+        formatDeployedAt: ctx.formatDeployedAt
+    });
+    vm.runInContext(extract('showDeployedAt'), c);
+    await c.showDeployedAt();
+    assert.match(el.textContent, /^Verze aplikace nasazena:/);
+});
