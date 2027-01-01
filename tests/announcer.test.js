@@ -31,7 +31,10 @@ const dom = new JSDOM(html, {
     }
 });
 const his = dom.window.__his;
-test.after(() => dom.window.close());
+test.after(() => {
+    his.stopAll();
+    dom.window.close();
+});
 
 const train = {
     hour: '03', minute: '23', type: 'Sp', trainNumber: 'Sp 1451', trainNumOnly: '1451',

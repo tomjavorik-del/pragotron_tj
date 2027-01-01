@@ -57,17 +57,20 @@ function closeStationSignSearch(restore = true) {
 
 function setStatusUI(pillType, pillText, stationTitle, diagMsg, isError = false) {
     const pill = document.getElementById('statusPill');
-    pill.className = `status-pill ${pillType}`;
-    document.getElementById('statusPillText').textContent = pillText;
+    if (pill) pill.className = `status-pill ${pillType}`;
+    const pillTextEl = document.getElementById('statusPillText');
+    if (pillTextEl) pillTextEl.textContent = pillText;
     const warning = document.getElementById('dataWarning');
-    if (pillType === 'stale' || (pillType === 'loading' && state.liveBoardStale)) {
-        warning.textContent = `Živá data nejsou aktuální. Poslední aktualizace: ${new Date(state.liveBoardMeta.updatedAt).toLocaleString('cs-CZ')}.`;
-        warning.hidden = false;
-    } else if (pillType === 'error') {
-        warning.textContent = 'Živá data nejsou dostupná. Pro tuto stanici nejsou uložené spoje.';
-        warning.hidden = false;
-    } else {
-        warning.hidden = true;
+    if (warning) {
+        if (pillType === 'stale' || (pillType === 'loading' && state.liveBoardStale)) {
+            warning.textContent = `Živá data nejsou aktuální. Poslední aktualizace: ${new Date(state.liveBoardMeta.updatedAt).toLocaleString('cs-CZ')}.`;
+            warning.hidden = false;
+        } else if (pillType === 'error') {
+            warning.textContent = 'Živá data nejsou dostupná. Pro tuto stanici nejsou uložené spoje.';
+            warning.hidden = false;
+        } else {
+            warning.hidden = true;
+        }
     }
     if (stationTitle) {
         const signEl = document.getElementById('szStationSign');
