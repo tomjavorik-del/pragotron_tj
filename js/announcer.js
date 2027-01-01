@@ -2486,7 +2486,7 @@ const HisRailwayAnnouncer = (() => {
             } else {
                 if (fullMode && minsLeft <= 12.0 && minsLeft >= 8.0 && t.platform && !announcedKeys.has(`${id}|ready`)) {
                     announcedKeys.add(`${id}|ready`);
-                    enqueueAnnouncement(t, 'boarding_ready', false, false);
+                    enqueueAnnouncement(t, t.stopKind === 'through' ? 'through_pre' : 'boarding_ready', false, false);
                 } else if (minsLeft <= 5.0 && minsLeft >= 3.0 && !announcedKeys.has(`${id}|call`)) {
                     announcedKeys.add(`${id}|call`);
                     enqueueAnnouncement(t, 'boarding_call', false, false);

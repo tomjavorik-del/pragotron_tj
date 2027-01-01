@@ -67,3 +67,18 @@ test('parseSzHtml: zrušený vlak', () => {
 test('parseSzHtml: stránka bez odjezdů vyhodí chybu', () => {
     assert.throws(() => ctx.parseSzHtml('<html><body><table></table></body></html>', '1622'), /nevrátila žádné odjezdy/);
 });
+
+test('classifyStopKinds: výchozí / projíždějící / končící podle výskytu na protější tabuli', () => {
+    const m = /^function classifyStopKinds\b[\s\S]*?^\}/m.exec(require('./app-source').appSource);
+    assert.ok(m, 'classifyStopKinds nenalezena');
+    const classify = new Function(`${m[0]}; return classifyStopKinds;`)();
+    const dep = [{ trainNumOnly: '1' }, { trainNumOnly: '2' }];
+    classify(dep, [{ trainNumOnly: '2' }], 'dep');
+    assert.deepStrictEqual(dep.map(t => t.stopKind), ['start', 'through']);
+    const arr = [{ trainNumOnly: '2' }, { trainNumOnly: '3' }];
+    classify(arr, [{ trainNumOnly: '2' }], 'arr');
+    assert.deepStrictEqual(arr.map(t => t.stopKind), ['through', 'terminating']);
+    const unknown = [{ trainNumOnly: '9' }];
+    classify(unknown, null, 'dep');
+    assert.strictEqual(unknown[0].stopKind, undefined);
+});

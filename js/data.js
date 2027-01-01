@@ -251,10 +251,31 @@ async function fetchFromSZ(szKey, signal) {
     if (!proxyBase) {
         throw new Error('Není nastavena CORS proxy pro Správu železnic.');
     }
-    const arrParam = state.boardMode === 'arr' ? '&Arr=1' : '';
-    const targetUrl = `https://provoz.spravazeleznic.cz/tabule/Pages/StationTable.aspx?Key=${encodeURIComponent(szKey)}${arrParam}`;
-    const html = await fetchViaProxies(targetUrl, 15000, signal, { cache: 'no-store' });
-    return parseSzHtml(html, szKey, state.boardMode);
+    const mode = state.boardMode;
+    const boardUrl = (m) => `https://provoz.spravazeleznic.cz/tabule/Pages/StationTable.aspx?Key=${encodeURIComponent(szKey)}${m === 'arr' ? '&Arr=1' : ''}`;
+    const otherMode = mode === 'arr' ? 'dep' : 'arr';
+    // Protější tabuli stahujeme souběžně; když selže, druh zastavení zůstane neurčen (výchozí hlášení)
+    const otherPromise = fetchViaProxies(boardUrl(otherMode), 15000, signal, { cache: 'no-store' })
+        .then(h => parseSzHtml(h, szKey, otherMode).departures)
+        .catch(() => null);
+    const html = await fetchViaProxies(boardUrl(mode), 15000, signal, { cache: 'no-store' });
+    const result = parseSzHtml(html, szKey, mode);
+    classifyStopKinds(result.departures, await otherPromise, mode);
+    return result;
+}
+
+// Vlak je ve zdroji SŽ pod svým číslem jen na odjezdu (výchozí), jen na příjezdu (končící), nebo na obou tabulích (projíždějící).
+function classifyStopKinds(list, otherList, mode) {
+    if (!Array.isArray(otherList)) return list;
+    const keyOf = (t) => String(t.trainNumOnly || t.trainNumber || '').trim();
+    const otherKeys = new Set(otherList.map(keyOf).filter(Boolean));
+    for (const t of list) {
+        const k = keyOf(t);
+        if (!k) continue;
+        if (otherKeys.has(k)) t.stopKind = 'through';
+        else t.stopKind = mode === 'arr' ? 'terminating' : 'start';
+    }
+    return list;
 }
 
 function parseSzHtml(html, szKey, mode = 'dep') {
