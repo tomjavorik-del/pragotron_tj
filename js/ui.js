@@ -411,15 +411,18 @@ function initEventListeners() {
         HisRailwayAnnouncer.stopAll();
     });
 
-    const testPhase = (phase, isArrOverride = null) => {
+    const testPhase = (phase, isArrOverride = null, stopKind = undefined) => {
         const first = getEffectiveQueue()[0];
         if (!first) return;
         const isArr = isArrOverride !== null ? isArrOverride : (state.boardMode === 'arr');
-        HisRailwayAnnouncer.enqueueAnnouncement(first, phase, isArr, true);
+        HisRailwayAnnouncer.enqueueAnnouncement(first, phase, isArr, true, stopKind ? { stopKind } : {});
     };
     document.getElementById('btnHisTestReady')?.addEventListener('click', () => testPhase('boarding_ready', false));
     document.getElementById('btnHisTestCall')?.addEventListener('click', () => testPhase('boarding_call', false));
     document.getElementById('btnHisTestClose')?.addEventListener('click', () => testPhase('boarding_close', false));
+    document.getElementById('btnHisTestThrough')?.addEventListener('click', () => testPhase('through_pre', false, 'through'));
+    document.getElementById('btnHisTestArrivalThrough')?.addEventListener('click', () => testPhase('arriving', true, 'through'));
+    document.getElementById('btnHisTestArrivalTerm')?.addEventListener('click', () => testPhase('arriving', true, 'terminating'));
     document.getElementById('btnHisTestArrival')?.addEventListener('click', () => testPhase('arriving', true));
     document.getElementById('btnHisTestDelay')?.addEventListener('click', () => testPhase('delay_change'));
 

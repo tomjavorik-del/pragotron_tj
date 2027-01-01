@@ -153,3 +153,14 @@ test('cizojazyčná stanice bez cizího hlasu se čte plynule jedním hlasem v j
         voices.splice(1, 0, ...saved);
     }
 });
+
+test('hlášení: projíždějící a končící vlak se od výchozího liší', () => {
+    const through = say({ ...train, stopKind: 'through' }, 'through_pre');
+    assert.match(through, /přijede k nástupišti číslo dva/);
+    assert.doesNotMatch(through, /přistaven/);
+    const arrThrough = his.buildAnnouncementText({ ...train, stopKind: 'through' }, 'arriving');
+    assert.match(arrThrough, /dále pokračuje/);
+    const arrTerm = his.buildAnnouncementText({ ...train, stopKind: 'terminating' }, 'arriving');
+    assert.match(arrTerm, /zde jízdu končí, prosíme, vystupte/);
+    assert.doesNotMatch(say(train, 'arriving'), /dále pokračuje|jízdu končí/);
+});

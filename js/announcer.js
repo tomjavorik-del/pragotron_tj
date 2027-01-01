@@ -1543,6 +1543,8 @@ const HisRailwayAnnouncer = (() => {
         const useForeign = opts.foreignNative !== false;
         const isArr = Boolean(opts.isArrival);
         const isDelayIncrease = Boolean(opts.isDelayIncrease);
+        // Druh zastavení: 'start' (výchozí), 'through' (projíždějící, dále pokračuje), 'terminating' (končící)
+        const stopKind = opts.stopKind || train.stopKind || 'start';
         const chunks = [];
         const pushCs = (text, intonation = 'flat', pauseAfterMs = HIS_PAUSES.word, prosody = 'body', forceBreak = false) => {
             if (!text) return;
@@ -1689,6 +1691,25 @@ const HisRailwayAnnouncer = (() => {
             return { jingle: 'standard', chunks: coalesceSpeechChunks(chunks) };
         }
 
+        // 1b) Předběžné ohlášení projíždějícího vlaku (nemá přistavení, jen přijede)
+        if (phase === 'through_pre') {
+            pushCs('Vážení cestující, prosíme pozor,', 'rising', HIS_PAUSES.callout, 'callout', true);
+            addTrainIdent({ includeLine: true, includeCarrier: true });
+            pushCs('ve směru', 'flat', HIS_PAUSES.word, 'direction');
+            chunks.push(...formatStationSegments(destSource, useForeign, 'rising'));
+            pushCs(',', 'rising', HIS_PAUSES.word, 'dest_rising');
+            if (schedTime) {
+                pushCs(`pravidelný příjezd ${schedTime},`, 'rising', HIS_PAUSES.word, 'time');
+            }
+            if (effectivePlatform) {
+                pushCs(`přijede ${formatPlatformHis(effectivePlatform, 'k')}.`, 'falling', HIS_PAUSES.sentence, 'platform', true);
+            } else {
+                pushCs('přijede do stanice.', 'falling', HIS_PAUSES.sentence, 'platform', true);
+            }
+            addNoteIfRelevant();
+            return { jingle: 'standard', chunks: coalesceSpeechChunks(chunks) };
+        }
+
         // 2) Hlavní výzva k nástupu
         if (phase === 'boarding_call') {
             pushCs('Vážení cestující,', 'rising', HIS_PAUSES.callout, 'callout', true);
@@ -1744,6 +1765,11 @@ const HisRailwayAnnouncer = (() => {
             }
             if (train.delayMin > 0) {
                 pushCs(`${vehicleWord} je na svém příjezdu asi o ${formatDelayHis(train.delayMin)} opožděn.`, 'falling', HIS_PAUSES.sentence, 'closing', true);
+            }
+            if (stopKind === 'terminating') {
+                pushCs(`${vehicleWord} zde jízdu končí, prosíme, vystupte!`, 'falling', HIS_PAUSES.sentence, 'closing', true);
+            } else if (stopKind === 'through') {
+                pushCs(`${vehicleWord} dále pokračuje.`, 'falling', HIS_PAUSES.sentence, 'closing', true);
             }
             pushCs('Žádáme cestující, aby dbali své osobní bezpečnosti.', 'falling', HIS_PAUSES.sentence, 'closing', true);
             return { jingle: 'warning', chunks: coalesceSpeechChunks(chunks) };
@@ -2314,7 +2340,8 @@ const HisRailwayAnnouncer = (() => {
                 const built = buildHisAnnouncement(job.train, job.phase, {
                     foreignNative: state.hisForeignNative,
                     isArrival: Boolean(job.isArrival),
-                    isDelayIncrease: Boolean(job.extraOpts && job.extraOpts.isDelayIncrease)
+                    isDelayIncrease: Boolean(job.extraOpts && job.extraOpts.isDelayIncrease),
+                    stopKind: job.extraOpts && job.extraOpts.stopKind
                 });
 
                 const shouldGong = job.isManual || state.gongEnabled;

@@ -1,7 +1,7 @@
 'use strict';
 
 // Při změně souborů aplikace zvyšte verzi, ať se stará cache smaže.
-const CACHE = 'pragotron-v1';
+const CACHE = 'pragotron-v2';
 const SHELL = [
     './',
     'index.html',
