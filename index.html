@@ -2411,7 +2411,7 @@
                                 <div>DRUH VLAKU</div>
                                 <div id="hdrTime">PRAV. ODJEZD</div>
                                 <div>ZPOŽDĚNÍ</div>
-                                <div>NÁST.</div>
+                                <div id="hdrPlatform">NÁST.</div>
                             </div>
 
                             <!-- 10 pevných řádků s nezávislými 3D bubny -->
@@ -2426,7 +2426,7 @@
 
         <footer class="app-footer">
             <div>Odjezdová tabule Pragotron • Správa železnic • Kliknutím na řádek zobrazíte detail spoje</div>
-            <div id="lastUpdatedText">Poslední aktualizace: --:--:--</div>
+            <div><span id="appDeployText">Nasazeno: --</span> • <span id="lastUpdatedText">Poslední aktualizace: --:--:--</span></div>
         </footer>
     </div>
 
@@ -2457,7 +2457,7 @@
                         <div id="modalDelayVal" class="modal-meta-val">Včas</div>
                     </div>
                     <div class="modal-meta-box">
-                        <div class="modal-meta-label">Nástupiště</div>
+                        <div id="modalPlatLabel" class="modal-meta-label">Nástupiště</div>
                         <div id="modalPlatVal" class="modal-meta-val">—</div>
                     </div>
                 </div>
@@ -3455,6 +3455,12 @@
         function renderQueueToBoard(queue) {
             const token = ++boardSeqToken;
             const cols = ['dest', 'via', 'type', 'hour', 'minute', 'delay', 'platform'];
+            const hasAnyTrack = Array.isArray(queue) && queue.slice(0, ROW_COUNT).some(it => it && it.track);
+            const hdrPlat = document.getElementById('hdrPlatform');
+            if (hdrPlat) hdrPlat.textContent = hasAnyTrack ? 'NÁST./KOL.' : 'NÁST.';
+            document.querySelectorAll('.slot-platform .mobile-slot-label').forEach(el => {
+                el.textContent = hasAnyTrack ? 'Nást./Kol.' : 'Nást.';
+            });
 
             const runRow = (rowIdx) => {
                 if (token !== boardSeqToken || rowIdx >= ROW_COUNT) return;
@@ -3482,7 +3488,11 @@
                 };
 
                 cols.forEach((col, c) => {
-                    const nextVal = item ? String(item[col] || '') : '';
+                    const nextVal = item
+                        ? (col === 'platform'
+                            ? (item.platform && item.track ? `${item.platform}/${item.track}` : (item.platform || (item.track ? `–/${item.track}` : '')))
+                            : String(item[col] || ''))
+                        : '';
                     if (nextVal !== rowDrums[col].currentValue || rowDrums[col].isFlipping) {
                         anyChanged = true;
                     }
@@ -5293,9 +5303,6 @@
                     if (train.delayMin > 0) {
                         pushCs(`${vehicleWord} bude na svém odjezdu asi o ${formatDelayHis(train.delayMin)} opožděn.`, 'falling', HIS_PAUSES.sentence, 'closing', true);
                     }
-                    if (!isNadBus) {
-                        pushCs('Prosíme cestující, aby nastoupili do vlaku.', 'falling', HIS_PAUSES.sentence, 'closing', true);
-                    }
                     addNoteIfRelevant();
                     return { jingle: 'standard', chunks: coalesceSpeechChunks(chunks) };
                 }
@@ -5421,7 +5428,7 @@
                     } else {
                         pushCs('nejede.', 'falling', HIS_PAUSES.sentence, 'platform', true);
                     }
-                    pushCs('Omluvte prosím vzniklé nepříjemnosti.', 'falling', HIS_PAUSES.sentence, 'closing', true);
+                    pushCs('Za vzniklé nepříjemnosti se cestujícím omlouváme!', 'falling', HIS_PAUSES.sentence, 'closing', true);
                     addNoteIfRelevant();
                     return { jingle: 'emergency', chunks: coalesceSpeechChunks(chunks) };
                 }
@@ -6255,6 +6262,7 @@
                             if (cached && cached.data && Array.isArray(cached.data.stations) && cached.data.stations.length >= 100 && (Date.now() - cached.ts) < 24 * 3600 * 1000) {
                                 HisRailwayAnnouncer.applyExternalDictionaries(cached.data);
                                 updateDictBadgeUI();
+            loadGitHubDeployTimestamp().catch(() => {});
                                 return cached.data;
                             }
                         }
@@ -7171,9 +7179,11 @@
                     roleEl.style.display = 'none';
                 }
             }
+            const modalPlatLbl = document.getElementById('modalPlatLabel');
+            if (modalPlatLbl) modalPlatLbl.textContent = item.track ? 'NÁST./KOL.' : 'Nástupiště';
             const platDisplay = item.platform && item.track
-                ? `${item.platform} / kolej ${item.track}`
-                : (item.platform || (item.track ? `kolej ${item.track}` : '—'));
+                ? `${item.platform} / ${item.track}`
+                : (item.platform || (item.track ? `– / ${item.track}` : '—'));
             document.getElementById('modalPlatVal').textContent = platDisplay;
 
             const viaSec = document.getElementById('modalViaSection');
@@ -7865,6 +7875,7 @@
                     ['Přijede (projíždějící)', HisRailwayAnnouncer.buildAnnouncementText(sampleTrain, 'boarding_ready', { isArrival: false, tripRoleOverride: 'through' }), 'přijede k nástupišti číslo dva, na kolej číslo čtyři'],
                     ['Příjezd (průjezdný)', HisRailwayAnnouncer.buildAnnouncementText(sampleTrain, 'arriving', { isArrival: true, tripRoleOverride: 'through' }), 'Vlak dále pokračuje ve směru Praha-Libeň a Český Brod'],
                     ['Příjezd (končící)', HisRailwayAnnouncer.buildAnnouncementText(sampleTrain, 'arriving', { isArrival: true, tripRoleOverride: 'terminating' }), 'Vlak zde jízdu končí, prosíme vystupte!'],
+                    ['Odřeknutí vlaku', HisRailwayAnnouncer.buildAnnouncementText(sampleTrain, 'cancelled', { isArrival: false }), 'Za vzniklé nepříjemnosti se cestujícím omlouváme!'],
                     ['Plynulé přepnutí jazyka', String(HisRailwayAnnouncer.getPauses().langSwitch), '0']
                 ];
                 let mPass = 0;
@@ -7941,6 +7952,109 @@
                     window.speechSynthesis.speak(u);
                 } catch {}
             });
+        }
+
+        // Načte skutečný čas nasazení poslední verze z GitHubu (GitHub Pages Deployments -> Commits -> HTTP Last-Modified -> document.lastModified)
+        async function loadGitHubDeployTimestamp() {
+            const el = document.getElementById('appDeployText');
+            if (!el) return;
+
+            const formatCzechDateTime = (val) => {
+                const d = new Date(val);
+                if (Number.isNaN(d.getTime())) return '';
+                return d.toLocaleString('cs-CZ', {
+                    day: 'numeric',
+                    month: 'numeric',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            };
+
+            const setLabel = (isoOrDate) => {
+                const formatted = formatCzechDateTime(isoOrDate);
+                if (formatted) {
+                    el.textContent = `Nasazeno: ${formatted}`;
+                    return true;
+                }
+                return false;
+            };
+
+            // Rychlý fallback z document.lastModified pro okamžité zobrazení
+            if (document.lastModified) setLabel(document.lastModified);
+
+            // Detekce owner/repo z adresy GitHub Pages (*.github.io/<repo>/), jinak výchozí tomjavorik-del/pragotron_tj
+            let owner = 'tomjavorik-del';
+            let repo = 'pragotron_tj';
+            try {
+                if (/\.github\.io$/i.test(window.location.hostname)) {
+                    owner = window.location.hostname.replace(/\.github\.io$/i, '');
+                    const seg = window.location.pathname.split('/').filter(Boolean)[0];
+                    if (seg) repo = seg;
+                }
+            } catch {}
+
+            const cacheKey = `pragotron_gh_deploy_${owner}_${repo}`;
+            try {
+                const cachedRaw = sessionStorage.getItem(cacheKey);
+                if (cachedRaw) {
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached && cached.ts && (Date.now() - cached.fetchedAt) < 10 * 60000) {
+                        setLabel(cached.ts);
+                        return;
+                    }
+                }
+            } catch {}
+
+            const saveCache = (ts) => {
+                try {
+                    sessionStorage.setItem(cacheKey, JSON.stringify({ ts, fetchedAt: Date.now() }));
+                } catch {}
+            };
+
+            // 1) Skutečný čas nasazení GitHub Pages přes GitHub Deployments API
+            try {
+                const depData = await fetchWithSignal(
+                    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/deployments?per_page=1`,
+                    6000,
+                    null,
+                    true,
+                    { cache: 'no-store' }
+                );
+                const depTs = Array.isArray(depData) && depData[0] && (depData[0].updated_at || depData[0].created_at);
+                if (depTs && setLabel(depTs)) {
+                    saveCache(depTs);
+                    return;
+                }
+            } catch {}
+
+            // 2) Záložní zdroj: poslední commit souboru index.html na GitHubu
+            try {
+                const commitData = await fetchWithSignal(
+                    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?path=index.html&per_page=1`,
+                    6000,
+                    null,
+                    true,
+                    { cache: 'no-store' }
+                );
+                const commitTs = Array.isArray(commitData) && commitData[0] && commitData[0].commit
+                    && (commitData[0].commit.committer?.date || commitData[0].commit.author?.date);
+                if (commitTs && setLabel(commitTs)) {
+                    saveCache(commitTs);
+                    return;
+                }
+            } catch {}
+
+            // 3) Záložní zdroj: hlavička Last-Modified přímo z hostované stránky GitHub Pages
+            if (/^https?:$/i.test(window.location.protocol)) {
+                try {
+                    const res = await fetch(window.location.href, { method: 'HEAD', cache: 'no-store' });
+                    const lm = res.headers.get('last-modified');
+                    if (lm && setLabel(lm)) {
+                        saveCache(lm);
+                    }
+                } catch {}
+            }
         }
 
         /* ============================================================================
