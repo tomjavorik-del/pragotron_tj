@@ -297,3 +297,15 @@ function pruneDepartedTrains() {
         renderQueueToBoard(getEffectiveQueue());
     }
 }
+
+// build-info.json vzniká při nasazení na GitHub Pages (Jekyll doplní čas sestavení); lokálně soubor není platný JSON
+async function showDeployedAt() {
+    const el = document.getElementById('appBuildText');
+    if (!el) return;
+    let iso = '';
+    try {
+        const res = await fetch('build-info.json', { cache: 'no-store' });
+        if (res.ok) iso = (await res.json()).deployedAt;
+    } catch {}
+    el.textContent = iso ? formatDeployedAt(iso) : 'Verze aplikace: lokální (bez data nasazení)';
+}

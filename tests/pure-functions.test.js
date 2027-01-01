@@ -11,7 +11,7 @@ function extract(name) {
 }
 
 const ctx = vm.createContext({});
-vm.runInContext(['escapeHtml', 'stripDiacritics', 'computeDepartureTimestamp'].map(extract).join('\n'), ctx);
+vm.runInContext(['escapeHtml', 'stripDiacritics', 'computeDepartureTimestamp', 'formatDeployedAt'].map(extract).join('\n'), ctx);
 
 test('escapeHtml escapuje HTML znaky', () => {
     assert.strictEqual(ctx.escapeHtml('<a href="x">&</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
@@ -118,4 +118,14 @@ test('buildBoardSummary: textový přehled tabule pro čtečky', () => {
     const q = [{ type: 'Os', hour: '12', minute: '05', dest: 'Most', delay: '+5', platform: '2' }, null];
     assert.strictEqual(c.buildBoardSummary(q, 'dep'), 'Odjezdy: Os 12:05 do Most, zpoždění +5, nástupiště 2.');
     assert.strictEqual(c.buildBoardSummary([], 'arr'), 'Příjezdy: žádné spoje.');
+});
+
+test('formatDeployedAt: datum a čas nasazení česky v místním čase', () => {
+    const iso = new Date(2027, 0, 1, 7, 38).toISOString();
+    assert.match(ctx.formatDeployedAt(iso), /^Verze aplikace nasazena: 1\.\s1\.\s2027 v 07:38$/);
+});
+
+test('formatDeployedAt: neplatná hodnota (např. nevyplněná šablona) neshodí patičku', () => {
+    assert.match(ctx.formatDeployedAt('{{ site.time }}'), /není k dispozici/);
+    assert.match(ctx.formatDeployedAt(undefined), /není k dispozici/);
 });

@@ -1559,7 +1559,7 @@ const HisRailwayAnnouncer = (() => {
         const isBusCategory = typeUp === 'BUS' || typeUp === 'NAD' || typeUp === 'AUT';
 
         // Číslo vlaku se vždy doplňuje číslem linky; u spojů NAD předřadí "Náhradní spoj za [druh vlaku]"
-        const addTrainIdent = ({ includeLine = true, includeCarrier = false, capitalizeStart = false } = {}) => {
+        const addTrainIdent = ({ includeLine = true, includeCarrier = false, capitalizeStart = false, flowIntoDirection = false } = {}) => {
             if (isNadBus && !isBusCategory) {
                 pushCs(capitalizeStart ? 'Náhradní spoj za' : 'náhradní spoj za', 'flat', 0, 'ident', false);
             }
@@ -1573,22 +1573,24 @@ const HisRailwayAnnouncer = (() => {
             const hasNum = Boolean(numOnly && /^\d+$/.test(numOnly));
             if (hasNum) {
                 const isLast = !lineSpoken && !carrierSpoken;
+                const breaksAfter = isLast && !flowIntoDirection;
                 pushCs(
                     `číslo ${formatTrainNumberHis(numOnly)},`,
                     'flat',
-                    isLast ? HIS_PAUSES.identToDir : HIS_PAUSES.ident,
+                    breaksAfter ? HIS_PAUSES.identToDir : HIS_PAUSES.ident,
                     'ident',
-                    isLast
+                    breaksAfter
                 );
             }
             if (lineSpoken) {
                 const isLast = !carrierSpoken;
+                const breaksAfter = isLast && !flowIntoDirection;
                 pushCs(
                     `${lineSpoken},`,
                     'flat',
-                    isLast ? HIS_PAUSES.identToDir : HIS_PAUSES.ident,
+                    breaksAfter ? HIS_PAUSES.identToDir : HIS_PAUSES.ident,
                     'ident',
-                    isLast
+                    breaksAfter
                 );
             }
             if (carrierSpoken) {
@@ -1732,7 +1734,8 @@ const HisRailwayAnnouncer = (() => {
             } else {
                 pushCs('Do stanice přijíždí', 'flat', HIS_PAUSES.word, 'platform');
             }
-            addTrainIdent({ includeLine: true, includeCarrier: false });
+            // Jako u hlavního hlášení odjezdu: identifikace plynule přejde do směru jízdy jednou větou, bez předčasného zakončení intonace
+            addTrainIdent({ includeLine: true, includeCarrier: false, flowIntoDirection: true });
             pushCs('ze směru', 'flat', HIS_PAUSES.word, 'direction');
             chunks.push(...formatStationSegments(destSource, useForeign, 'rising'));
             pushCs(',', 'rising', HIS_PAUSES.word, 'dest_rising');
@@ -2045,7 +2048,7 @@ const HisRailwayAnnouncer = (() => {
     let isSpeaking = false;
     let seqToken = 0;
     let activeRunnerId = 0;
-    let currentUtterance = null; // Zabraňuje předčasnému GC v Chrome/Edge
+    let currentUtterances = []; // Zabraňuje předčasnému GC v Chrome/Edge
     let abortCurrentChunk = null;
 
     function refreshVoices() {
@@ -2110,67 +2113,122 @@ const HisRailwayAnnouncer = (() => {
         });
     }
 
-    function speakSingleChunk(chunk, token) {
+    const isForeignChunk = (chunk) => String(chunk.lang || 'cs-CZ').toLowerCase().split('-')[0] !== 'cs';
+
+    function pickVoiceForChunk(chunk) {
+        let picked = selectVoice(chunk.lang || 'cs-CZ', chunk.fallbackLang);
+        if (!picked.voice && chunk.lang !== 'cs-CZ') {
+            picked = selectVoice('cs-CZ');
+        }
+        return picked;
+    }
+
+    // Cizojazyčný úsek, který by četl stejný hlas jako okolní češtinu (chybí cizí hlas), se spojí se sousedy do jedné věty,
+    // takže intonace plynule navazuje a mezi úseky nevzniká mezera
+    function mergeSameVoiceChunks(chunks) {
+        const out = [];
+        let prevVoice = null;
+        for (const chunk of chunks) {
+            const voice = pickVoiceForChunk(chunk).voice;
+            const foreign = isForeignChunk(chunk);
+            const prev = out[out.length - 1];
+            if (prev && voice === prevVoice && (prev._foreign || foreign) && (prev.pauseAfterMs || 0) <= HIS_PAUSES.langSwitch) {
+                const punct = /^[,.;:!?]+$/.test(chunk.text);
+                prev.text = punct ? prev.text + chunk.text : `${prev.text} ${chunk.text}`;
+                prev.prosody = chunk.prosody;
+                prev.intonation = chunk.intonation;
+                prev.pauseAfterMs = chunk.pauseAfterMs;
+                prev._foreign = true;
+            } else {
+                out.push({ ...chunk, _foreign: foreign });
+            }
+            prevVoice = voice;
+        }
+        return out;
+    }
+
+    // Pauzy do této délky kolem cizojazyčného textu se nevkládají ručně; navazující úseky se předají syntezátoru najednou
+    const PIPELINE_MAX_PAUSE_MS = 120;
+
+    // Úseky sousedící s cizojazyčným textem tvoří jeden „běh“: nečeká se na dořeknutí každého zvlášť, takže nevznikají zbytečné mezery
+    function groupChunksIntoRuns(chunks) {
+        const runs = [];
+        chunks.forEach((chunk, i) => {
+            const prev = chunks[i - 1];
+            const joinsPrev = prev
+                && (isForeignChunk(prev) || isForeignChunk(chunk))
+                && (prev.pauseAfterMs || 0) <= PIPELINE_MAX_PAUSE_MS;
+            if (joinsPrev) runs[runs.length - 1].push(chunk);
+            else runs.push([chunk]);
+        });
+        return runs;
+    }
+
+    function buildUtterance(chunk) {
+        const picked = pickVoiceForChunk(chunk);
+        const utt = new SpeechSynthesisUtterance(chunk.text);
+        utt.lang = picked.voice ? picked.voice.lang : 'cs-CZ';
+        if (picked.voice) utt.voice = picked.voice;
+
+        // Prozodická kalibrace pro srozumitelnost v nádražní hale:
+        // oslovení svižné a zřetelné, čísla a nástupiště o chloupek pečlivější, závěr klidný a jistý
+        const basePitch = picked.isMale ? 0.82 : 0.88;
+        const role = chunk.prosody || 'body';
+        if (role === 'alert') {
+            utt.pitch = Math.min(1.10, basePitch + 0.05);
+            utt.rate = 1.00;
+        } else if (role === 'callout') {
+            utt.pitch = Math.min(1.08, basePitch + 0.03);
+            utt.rate = 1.04;
+        } else if (role === 'ident') {
+            // Zřetelné a klidné čtení čísla vlaku, linky a dopravce
+            utt.pitch = Math.min(1.06, basePitch + 0.01);
+            utt.rate = 0.99;
+        } else if (role === 'ident_rising') {
+            // Mírně zvednutá neukončená intonace za dopravcem (věta pokračuje)
+            utt.pitch = Math.min(1.10, basePitch + 0.04);
+            utt.rate = 1.00;
+        } else if (role === 'dest_rising') {
+            // Mírně zvednutá neukončená intonace (zejm. u samostatně čtené cizojazyčné cílové stanice před čárkou)
+            utt.pitch = Math.min(1.10, basePitch + 0.04);
+            utt.rate = 1.01;
+        } else if (role === 'time' || role === 'platform') {
+            utt.pitch = chunk.intonation === 'falling' ? Math.max(0.82, basePitch - 0.03) : basePitch;
+            utt.rate = 0.99;
+        } else if (role === 'closing') {
+            utt.pitch = Math.max(0.82, basePitch - 0.03);
+            utt.rate = 1.02;
+        } else {
+            utt.pitch = chunk.intonation === 'rising' ? Math.min(1.06, basePitch + 0.02) : basePitch;
+            utt.rate = 1.04;
+        }
+        return utt;
+    }
+
+    // Vysloví jeden běh úseků; syntezátoru se předají všechny najednou a čeká se na dořeknutí posledního
+    function speakRun(chunks, token) {
         return new Promise((resolve) => {
             if (token !== seqToken || !('speechSynthesis' in window)) {
                 resolve();
                 return;
             }
 
-            let picked = selectVoice(chunk.lang || 'cs-CZ', chunk.fallbackLang);
-            if (!picked.voice && chunk.lang !== 'cs-CZ') {
-                picked = selectVoice('cs-CZ');
-            }
-
-            const utt = new SpeechSynthesisUtterance(chunk.text);
-            currentUtterance = utt;
-            utt.lang = picked.voice ? picked.voice.lang : 'cs-CZ';
-            if (picked.voice) utt.voice = picked.voice;
-
-            // Prozodická kalibrace pro srozumitelnost v nádražní hale:
-            // oslovení svižné a zřetelné, čísla a nástupiště o chloupek pečlivější, závěr klidný a jistý
-            const basePitch = picked.isMale ? 0.82 : 0.88;
-            const role = chunk.prosody || 'body';
-            if (role === 'alert') {
-                utt.pitch = Math.min(1.10, basePitch + 0.05);
-                utt.rate = 1.00;
-            } else if (role === 'callout') {
-                utt.pitch = Math.min(1.08, basePitch + 0.03);
-                utt.rate = 1.04;
-            } else if (role === 'ident') {
-                // Zřetelné a klidné čtení čísla vlaku, linky a dopravce
-                utt.pitch = Math.min(1.06, basePitch + 0.01);
-                utt.rate = 0.99;
-            } else if (role === 'ident_rising') {
-                // Mírně zvednutá neukončená intonace za dopravcem (věta pokračuje)
-                utt.pitch = Math.min(1.10, basePitch + 0.04);
-                utt.rate = 1.00;
-            } else if (role === 'dest_rising') {
-                // Mírně zvednutá neukončená intonace (zejm. u samostatně čtené cizojazyčné cílové stanice před čárkou)
-                utt.pitch = Math.min(1.10, basePitch + 0.04);
-                utt.rate = 1.01;
-            } else if (role === 'time' || role === 'platform') {
-                utt.pitch = chunk.intonation === 'falling' ? Math.max(0.82, basePitch - 0.03) : basePitch;
-                utt.rate = 0.99;
-            } else if (role === 'closing') {
-                utt.pitch = Math.max(0.82, basePitch - 0.03);
-                utt.rate = 1.02;
-            } else {
-                utt.pitch = chunk.intonation === 'rising' ? Math.min(1.06, basePitch + 0.02) : basePitch;
-                utt.rate = 1.04;
-            }
+            const utts = chunks.map(buildUtterance);
+            currentUtterances = utts;
+            const lastChunk = chunks[chunks.length - 1];
 
             let settled = false;
             let pauseTimer = null;
             let watchdogTimer = null;
             let pollTimer = null;
             let hasStarted = false;
+            let remaining = utts.length;
 
             const cleanup = () => {
                 if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
                 if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
                 if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-                if (currentUtterance === utt) currentUtterance = null;
+                if (currentUtterances === utts) currentUtterances = [];
                 if (abortCurrentChunk === forceAbort) abortCurrentChunk = null;
             };
 
@@ -2181,7 +2239,7 @@ const HisRailwayAnnouncer = (() => {
                 if (aborted || token !== seqToken) {
                     resolve();
                 } else {
-                    const waitMs = typeof chunk.pauseAfterMs === 'number' ? chunk.pauseAfterMs : 40;
+                    const waitMs = typeof lastChunk.pauseAfterMs === 'number' ? lastChunk.pauseAfterMs : 40;
                     if (waitMs > 0) pauseTimer = setTimeout(resolve, waitMs);
                     else resolve();
                 }
@@ -2190,14 +2248,21 @@ const HisRailwayAnnouncer = (() => {
             const forceAbort = () => finish(true);
             abortCurrentChunk = forceAbort;
 
-            utt.onstart = () => {
-                hasStarted = true;
-            };
-            utt.onend = () => finish(false);
-            utt.onerror = () => finish(false);
+            utts.forEach((utt) => {
+                let done = false;
+                const onDone = () => {
+                    if (done) return;
+                    done = true;
+                    remaining--;
+                    if (remaining <= 0) finish(false);
+                };
+                utt.onstart = () => { hasStarted = true; };
+                utt.onend = onDone;
+                utt.onerror = onDone;
+            });
 
             // Bezpečný watchdog: nikdy neukončí mluvící frázi předčasně, zasáhne jen při zaseknutí prohlížeče
-            const hardLimitMs = Math.max(12000, chunk.text.length * 320);
+            const hardLimitMs = chunks.reduce((sum, c) => sum + Math.max(12000, c.text.length * 320), 0);
             watchdogTimer = setTimeout(() => {
                 if (!settled) {
                     try { window.speechSynthesis.cancel(); } catch {}
@@ -2221,7 +2286,7 @@ const HisRailwayAnnouncer = (() => {
             }, 120);
 
             try {
-                window.speechSynthesis.speak(utt);
+                utts.forEach((utt) => window.speechSynthesis.speak(utt));
             } catch {
                 finish(false);
             }
@@ -2261,9 +2326,9 @@ const HisRailwayAnnouncer = (() => {
                 const shouldSpeak = (job.isManual || state.voiceEnabled) && built.chunks.length > 0;
                 if (shouldSpeak && ('speechSynthesis' in window)) {
                     HisAudioBus.startLineBed();
-                    for (const chunk of built.chunks) {
+                    for (const run of groupChunksIntoRuns(mergeSameVoiceChunks(built.chunks))) {
                         if (token !== seqToken || myRunner !== activeRunnerId) break;
-                        await speakSingleChunk(chunk, token);
+                        await speakRun(run, token);
                     }
                     await waitForSpeechIdle(token);
                     HisAudioBus.stopLineBed();
@@ -2316,7 +2381,7 @@ const HisRailwayAnnouncer = (() => {
         if ('speechSynthesis' in window) {
             try { window.speechSynthesis.cancel(); } catch {}
         }
-        currentUtterance = null;
+        currentUtterances = [];
         HisAudioBus.stopLineBed();
         isSpeaking = false;
     }
@@ -2468,6 +2533,7 @@ const HisRailwayAnnouncer = (() => {
                 langs: Array.from(new Set(segs.map(c => c.lang)))
             };
         },
+        buildAnnouncementChunks: (train, phase = 'boarding_call', isArrival = false) => buildHisAnnouncement(train, phase, { foreignNative: state.hisForeignNative, isArrival }).chunks,
         buildAnnouncementText: (train, phase = 'boarding_call') => buildHisAnnouncement(train, phase, { foreignNative: state.hisForeignNative, isArrival: state.boardMode === 'arr' }).chunks.map(c => c.text).join(' | '),
         unlockAudio,
         isAudioRunning: HisAudioBus.isRunning,

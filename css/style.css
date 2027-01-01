@@ -1955,10 +1955,8 @@
             color: #b7a982;
         }
 
-        /* Zářivka je zdroj světla: v noci nesmí být zastíněna stínem cedule ani hodin nad ní */
         body.night-mode .fluorescent-hood {
             opacity: 1;
-            z-index: 60;
         }
 
         body.night-mode .fluorescent-tube {

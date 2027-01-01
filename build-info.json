@@ -1,0 +1,3 @@
+---
+---
+{"deployedAt": "{{ site.time | date_to_xmlschema }}"}
