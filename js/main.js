@@ -44,6 +44,7 @@ window.addEventListener('DOMContentLoaded', () => {
         document.fonts.ready.then(() => syncStationSignSize(state.stationQuery)).catch(() => {});
     }
     loadDepartures(false);
+    showDeployedAt();
 });
 
 // Stav přepínacích tlačítek pro čtečky obrazovky (aria-pressed podle třídy btn-active).

@@ -200,3 +200,12 @@ function computeDepartureTimestamp(hourStr, minStr, delayMin = 0, refDate = new 
     }
     return d.getTime() + (delayMin || 0) * 60000;
 }
+
+// Text s datem a časem nasazení pro patičku (čas podle místního času prohlížeče)
+function formatDeployedAt(iso) {
+    const d = new Date(iso);
+    if (!iso || Number.isNaN(d.getTime())) return 'Verze aplikace: datum nasazení není k dispozici';
+    const date = d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' });
+    const time = d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+    return `Verze aplikace nasazena: ${date} v ${time}`;
+}

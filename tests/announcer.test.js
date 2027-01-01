@@ -9,12 +9,26 @@ assert.ok(appSource.includes(marker), 'marker DOMContentLoaded nenalezen');
 const html = pageWithInlineScript(src => src.replace(marker, `window.__his = HisRailwayAnnouncer;\n${marker}`));
 
 const virtualConsole = new VirtualConsole();
+const spoken = [];
+const voices = [{ name: 'Test Czech', lang: 'cs-CZ' }, { name: 'Test German', lang: 'de-DE' }];
 const dom = new JSDOM(html, {
     runScripts: 'dangerously',
     url: 'http://localhost/',
     pretendToBeVisual: true,
     virtualConsole,
-    beforeParse(w) { w.fetch = () => Promise.reject(new Error('offline')); }
+    beforeParse(w) {
+        w.fetch = () => Promise.reject(new Error('offline'));
+        // Náhrada syntezátoru řeči: zaznamenává, co se předalo prohlížeči k vyslovení
+        w.speechSynthesis = {
+            speaking: false,
+            pending: false,
+            getVoices: () => voices,
+            speak: (u) => spoken.push(u),
+            cancel: () => { spoken.length = 0; },
+            addEventListener() {}
+        };
+        w.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    }
 });
 const his = dom.window.__his;
 test.after(() => dom.window.close());
@@ -80,4 +94,62 @@ test('dopravce RJ ÚK se vyslovuje jako Regiojet uu ká', () => {
 test('zkratka Třebechovice p.O. se rozepíše na Třebechovice pod Orebem', () => {
     assert.strictEqual(his.expandStationText('Třebechovice p.O'), 'Třebechovice pod Orebem');
     assert.strictEqual(his.expandStationText('Třebechovice p. O.'), 'Třebechovice pod Orebem');
+});
+
+test('příjezd: identifikace plynule přechází do směru jako u hlavního hlášení odjezdu', () => {
+    const t = { ...train, line: 'S1', operator: 'České dráhy', destRaw: 'Dresden Hbf', dest: 'DRESDEN HBF', viaAll: [] };
+    const beforeForeign = (phase, isArr) => {
+        const chunks = his.buildAnnouncementChunks(t, phase, isArr);
+        return chunks[chunks.findIndex(c => c.lang === 'de-DE') - 1];
+    };
+    const dep = beforeForeign('boarding_call', false);
+    const arr = beforeForeign('arriving', true);
+    assert.match(dep.text, /číslo .*ve směru$/);
+    assert.match(arr.text, /číslo .*ze směru$/);
+    assert.strictEqual(arr.prosody, dep.prosody);
+    assert.strictEqual(arr.intonation, dep.intonation);
+    assert.strictEqual(arr.pauseAfterMs, dep.pauseAfterMs);
+});
+
+test('cizojazyčná stanice: úseky kolem ní se předají syntezátoru najednou (bez mezer)', async () => {
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const foreign = { ...train, line: '', operator: '', destRaw: 'Dresden Hbf', dest: 'DRESDEN HBF', viaAll: [] };
+    spoken.length = 0;
+    his.enqueueAnnouncement(foreign, 'boarding_call', false, true);
+
+    const batches = [];
+    for (let i = 0; i < 8; i++) {
+        await sleep(160);
+        if (!spoken.length) break;
+        const batch = spoken.splice(0).filter(u => u.onend);
+        batches.push(batch);
+        batch.forEach(u => u.onend());
+    }
+    his.stopAll();
+
+    const run = batches.find(b => b.length > 1);
+    assert.ok(run, 'cizojazyčný úsek se nepředal spolu se sousedy');
+    assert.deepStrictEqual(run.map(u => u.voice && u.voice.lang), ['cs-CZ', 'de-DE', 'cs-CZ']);
+});
+
+test('cizojazyčná stanice bez cizího hlasu se čte plynule jedním hlasem v jedné větě', async () => {
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const saved = voices.splice(1, 1);
+    try {
+        const foreign = { ...train, line: '', operator: '', destRaw: 'Dresden Hbf', dest: 'DRESDEN HBF', viaAll: [] };
+        spoken.length = 0;
+        his.enqueueAnnouncement(foreign, 'boarding_call', false, true);
+        const texts = [];
+        for (let i = 0; i < 6; i++) {
+            await sleep(160);
+            if (!spoken.length) break;
+            const batch = spoken.splice(0).filter(u => u.onend);
+            texts.push(...batch.map(u => u.text));
+            batch.forEach(u => u.onend());
+        }
+        his.stopAll();
+        assert.ok(texts.some(t => /ve směru Dresden Hauptbahnhof, pravidelný odjezd/.test(t)), texts.join(' | '));
+    } finally {
+        voices.splice(1, 0, ...saved);
+    }
 });
